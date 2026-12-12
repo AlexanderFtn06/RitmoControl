@@ -1,3 +1,21 @@
 <resources>
     <string name="app_name">RitmoControl</string>
+
+    <string name="activities_title">Actividades</string>
+    <string name="activities_add">Nueva actividad</string>
+    <string name="activities_show_archived">Mostrar archivadas</string>
+    <string name="activities_empty">No hay actividades todavía</string>
+    <string name="activities_archived_label">Archivada</string>
+    <string name="activities_archive">Archivar</string>
+    <string name="activities_unarchive">Desarchivar</string>
+
+    <string name="activity_editor_new_title">Nueva actividad</string>
+    <string name="activity_editor_edit_title">Editar actividad</string>
+    <string name="activity_name_label">Nombre</string>
+    <string name="activity_name_required">El nombre no puede estar vacío</string>
+    <string name="activity_color_label">Color</string>
+    <string name="activity_color_option">Color %1$d</string>
+
+    <string name="action_save">Guardar</string>
+    <string name="action_cancel">Cancelar</string>
 </resources>
