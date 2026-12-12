@@ -2,6 +2,8 @@ package com.faustino.ritmocontrol.data.repository
 
 import com.faustino.ritmocontrol.data.local.TrackedActivityDao
 import com.faustino.ritmocontrol.data.local.TrackedActivityEntity
+import com.faustino.ritmocontrol.data.local.toDomain
+import com.faustino.ritmocontrol.data.local.toEntity
 import com.faustino.ritmocontrol.domain.TrackedActivity
 import com.faustino.ritmocontrol.domain.TrackedActivityRepository
 import java.util.UUID

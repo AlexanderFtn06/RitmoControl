@@ -1,6 +1,5 @@
-package com.faustino.ritmocontrol.data.repository
+package com.faustino.ritmocontrol.data.local
 
-import com.faustino.ritmocontrol.data.local.TrackedActivityEntity
 import com.faustino.ritmocontrol.domain.TrackedActivity
 
 fun TrackedActivityEntity.toDomain(): TrackedActivity = TrackedActivity(
