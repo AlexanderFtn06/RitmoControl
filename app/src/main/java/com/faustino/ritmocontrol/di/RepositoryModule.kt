@@ -1,6 +1,8 @@
 package com.faustino.ritmocontrol.di
 
+import com.faustino.ritmocontrol.data.repository.TimeEntryRepositoryImpl
 import com.faustino.ritmocontrol.data.repository.TrackedActivityRepositoryImpl
+import com.faustino.ritmocontrol.domain.TimeEntryRepository
 import com.faustino.ritmocontrol.domain.TrackedActivityRepository
 import dagger.Binds
 import dagger.Module
@@ -17,4 +19,10 @@ abstract class RepositoryModule {
     abstract fun bindTrackedActivityRepository(
         implementation: TrackedActivityRepositoryImpl
     ): TrackedActivityRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindTimeEntryRepository(
+        implementation: TimeEntryRepositoryImpl
+    ): TimeEntryRepository
 }

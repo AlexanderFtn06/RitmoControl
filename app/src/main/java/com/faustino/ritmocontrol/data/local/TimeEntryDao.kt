@@ -27,6 +27,12 @@ interface TimeEntryDao {
     suspend fun finish(id: UUID, endTime: Instant)
 
     @Query(
+        "UPDATE time_entries SET endTime = MAX(:endTime, startTime) " +
+            "WHERE endTime IS NULL"
+    )
+    suspend fun finishActive(endTime: Instant)
+
+    @Query(
         """
         SELECT * FROM time_entries
         WHERE startTime < :end AND (endTime IS NULL OR endTime > :start)
