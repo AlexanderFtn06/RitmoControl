@@ -1,4 +1,4 @@
-package com.faustino.ritmocontrol.activities.data
+package com.faustino.ritmocontrol.data.local
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey

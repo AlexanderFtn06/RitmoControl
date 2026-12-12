@@ -1,4 +1,4 @@
-package com.faustino.ritmocontrol.core.theme
+package com.faustino.ritmocontrol.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

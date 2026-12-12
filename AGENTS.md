@@ -5,9 +5,14 @@
 - App Android personal, un solo módulo `:app`. Paquete base: `com.faustino.ritmocontrol`.
 - Kotlin, Jetpack Compose (Material 3), Room, Coroutines/Flow, Hilt, Navigation Compose.
 - MVVM con capas `ui`, `domain` y `data`, patrón Repository.
-- Funcionalidades: `activities`, `timer` (incluye historial) y `summary`.
-  Cada funcionalidad usa `data`, `domain` y `ui`.
-- `core` contiene `database`, `di` y `theme`.
+- Estructura por capas (no por funcionalidad):
+  - `data/local`: entidades Room, DAOs, `RitmoControlDatabase` y `Converters`.
+  - `data/repository`: implementaciones de los repositorios.
+  - `domain`: modelos e interfaces de repositorio.
+  - `di`: módulos de Hilt (`DatabaseModule`).
+  - `ui/theme`: el tema de Compose.
+  - `ui/<funcionalidad>`: pantallas, componentes y ViewModels
+    (`activities`, `timer` —incluye historial— y `summary`).
 - No crear carpetas vacías ni archivos `.gitkeep`: una carpeta existe cuando tiene contenido.
 - Un archivo por componente (modelo, entidad, DAO, repositorio, ViewModel, pantalla).
 - En `domain`, los modelos e interfaces van directamente en la carpeta `domain`
@@ -17,8 +22,10 @@
 
 - `domain`: Kotlin puro. Prohibido importar `android.*`, `androidx.*` o Room.
   Solo modelos, interfaces de repositorio y reglas de negocio.
-- `data`: entidades Room, DAOs, mappers y las implementaciones de los repositorios.
-- `ui`: pantallas, componentes y ViewModels. Un ViewModel por pantalla.
+- `data/local`: entidades Room, DAOs, `RitmoControlDatabase`, `Converters` y mappers.
+- `data/repository`: implementaciones de los repositorios (usan los DAOs).
+- `ui`: pantallas, componentes y ViewModels, agrupados por funcionalidad
+  en `ui/<funcionalidad>`. Un ViewModel por pantalla.
   Los Composables no acceden a datos: reciben estado y emiten eventos.
   El estado y la lógica de pantalla viven en el ViewModel.
 - Dependencias: `ui -> domain <- data`. La inyección se hace con Hilt.

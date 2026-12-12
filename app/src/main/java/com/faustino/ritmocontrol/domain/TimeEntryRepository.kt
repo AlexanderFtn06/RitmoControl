@@ -1,4 +1,4 @@
-package com.faustino.ritmocontrol.timer.domain
+package com.faustino.ritmocontrol.domain
 
 import java.time.Instant
 import java.util.UUID

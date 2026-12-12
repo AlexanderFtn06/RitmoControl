@@ -1,10 +1,10 @@
-package com.faustino.ritmocontrol.core.di
+package com.faustino.ritmocontrol.di
 
 import android.content.Context
 import androidx.room.Room
-import com.faustino.ritmocontrol.activities.data.TrackedActivityDao
-import com.faustino.ritmocontrol.core.database.RitmoControlDatabase
-import com.faustino.ritmocontrol.timer.data.TimeEntryDao
+import com.faustino.ritmocontrol.data.local.RitmoControlDatabase
+import com.faustino.ritmocontrol.data.local.TimeEntryDao
+import com.faustino.ritmocontrol.data.local.TrackedActivityDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn

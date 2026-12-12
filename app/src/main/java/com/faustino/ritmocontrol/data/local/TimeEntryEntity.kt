@@ -1,10 +1,9 @@
-package com.faustino.ritmocontrol.timer.data
+package com.faustino.ritmocontrol.data.local
 
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import com.faustino.ritmocontrol.activities.data.TrackedActivityEntity
 import java.time.Instant
 import java.util.UUID
 

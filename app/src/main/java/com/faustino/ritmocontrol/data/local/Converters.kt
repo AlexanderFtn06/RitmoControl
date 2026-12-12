@@ -1,4 +1,4 @@
-package com.faustino.ritmocontrol.core.database
+package com.faustino.ritmocontrol.data.local
 
 import androidx.room.TypeConverter
 import java.time.Instant

@@ -1,4 +1,4 @@
-package com.faustino.ritmocontrol.activities.domain
+package com.faustino.ritmocontrol.domain
 
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
