@@ -1,0 +1,59 @@
+package com.faustino.ritmocontrol.ui.timer
+
+import com.faustino.ritmocontrol.domain.TimeEntry
+import com.faustino.ritmocontrol.domain.TimeEntryRepository
+import java.time.Instant
+import java.util.UUID
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+
+class FakeTimeEntryRepository : TimeEntryRepository {
+
+    private val entries = MutableStateFlow<List<TimeEntry>>(emptyList())
+
+    fun activeEntry(): TimeEntry? = entries.value.firstOrNull { it.endTime == null }
+
+    fun entriesFor(activityId: UUID): List<TimeEntry> =
+        entries.value.filter { it.activityId == activityId }
+
+    override fun observeActive(): Flow<TimeEntry?> =
+        entries.map { list -> list.firstOrNull { it.endTime == null } }
+
+    override fun observeOverlapping(start: Instant, end: Instant): Flow<List<TimeEntry>> =
+        entries.map { list ->
+            list.filter { entry ->
+                entry.startTime < end && (entry.endTime == null || entry.endTime > start)
+            }
+        }
+
+    override suspend fun start(activityId: UUID, at: Instant): TimeEntry {
+        val active = activeEntry()
+        if (active?.activityId == activityId) return active
+
+        val closed = entries.value.map { entry ->
+            if (entry.endTime == null) {
+                entry.copy(endTime = maxOf(at, entry.startTime))
+            } else {
+                entry
+            }
+        }
+        val newEntry = TimeEntry(
+            id = UUID.randomUUID(),
+            activityId = activityId,
+            startTime = at,
+            endTime = null
+        )
+        entries.value = closed + newEntry
+        return newEntry
+    }
+
+    override suspend fun stop(at: Instant): TimeEntry? {
+        val active = activeEntry() ?: return null
+        val stopped = active.copy(endTime = maxOf(at, active.startTime))
+        entries.value = entries.value.map { entry ->
+            if (entry.id == active.id) stopped else entry
+        }
+        return stopped
+    }
+}
