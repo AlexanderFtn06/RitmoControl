@@ -2,6 +2,8 @@ package com.faustino.ritmocontrol.ui.activities
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.faustino.ritmocontrol.domain.Category
+import com.faustino.ritmocontrol.domain.CategoryRepository
 import com.faustino.ritmocontrol.domain.NameValidator
 import com.faustino.ritmocontrol.domain.TrackedActivity
 import com.faustino.ritmocontrol.domain.TrackedActivityRepository
@@ -21,7 +23,8 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ActivitiesViewModel @Inject constructor(
-    private val repository: TrackedActivityRepository
+    private val repository: TrackedActivityRepository,
+    private val categoryRepository: CategoryRepository
 ) : ViewModel() {
 
     private val showArchived = MutableStateFlow(false)
@@ -32,10 +35,17 @@ class ActivitiesViewModel @Inject constructor(
             if (archived) repository.observeAll() else repository.observeActive()
         }
 
+    private val editorWithCategoryOptions: Flow<ActivityEditorState?> = combine(
+        editor,
+        categoryRepository.observeAll()
+    ) { editorState, categories ->
+        editorState?.withCategoryOptions(categories)
+    }
+
     val uiState: StateFlow<ActivitiesUiState> = combine(
         activities,
         showArchived,
-        editor
+        editorWithCategoryOptions
     ) { list, archived, editorState ->
         ActivitiesUiState(
             activities = list,
@@ -56,7 +66,8 @@ class ActivitiesViewModel @Inject constructor(
             is ActivitiesEvent.EditClicked -> editor.value = ActivityEditorState(
                 activity = event.activity,
                 name = event.activity.name,
-                color = event.activity.color
+                color = event.activity.color,
+                categoryId = event.activity.categoryId
             )
             ActivitiesEvent.DismissEditor -> editor.value = null
             is ActivitiesEvent.NameChanged -> editor.update {
@@ -64,6 +75,9 @@ class ActivitiesViewModel @Inject constructor(
             }
             is ActivitiesEvent.ColorChanged -> editor.update {
                 it?.copy(color = event.color)
+            }
+            is ActivitiesEvent.CategorySelected -> editor.update {
+                it?.copy(categoryId = event.categoryId)
             }
             ActivitiesEvent.SaveClicked -> save()
             is ActivitiesEvent.ToggleArchived -> toggleArchived(event.activity)
@@ -80,9 +94,19 @@ class ActivitiesViewModel @Inject constructor(
         viewModelScope.launch {
             val original = current.activity
             if (original == null) {
-                repository.create(name = name, color = current.color)
+                repository.create(
+                    name = name,
+                    color = current.color,
+                    categoryId = current.categoryId
+                )
             } else {
-                repository.update(original.copy(name = name, color = current.color))
+                repository.update(
+                    original.copy(
+                        name = name,
+                        color = current.color,
+                        categoryId = current.categoryId
+                    )
+                )
             }
             editor.value = null
         }
@@ -92,5 +116,16 @@ class ActivitiesViewModel @Inject constructor(
         viewModelScope.launch {
             repository.setArchived(id = activity.id, isArchived = !activity.isArchived)
         }
+    }
+
+    private fun ActivityEditorState.withCategoryOptions(
+        categories: List<Category>
+    ): ActivityEditorState {
+        val preservedCategoryIds = setOfNotNull(activity?.categoryId, categoryId)
+        return copy(
+            categoryOptions = categories.filter { category ->
+                !category.isArchived || category.id in preservedCategoryIds
+            }
+        )
     }
 }

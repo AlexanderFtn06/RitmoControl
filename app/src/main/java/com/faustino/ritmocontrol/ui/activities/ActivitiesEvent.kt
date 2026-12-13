@@ -1,6 +1,7 @@
 package com.faustino.ritmocontrol.ui.activities
 
 import com.faustino.ritmocontrol.domain.TrackedActivity
+import java.util.UUID
 
 sealed interface ActivitiesEvent {
 
@@ -15,6 +16,8 @@ sealed interface ActivitiesEvent {
     data class NameChanged(val name: String) : ActivitiesEvent
 
     data class ColorChanged(val color: Long) : ActivitiesEvent
+
+    data class CategorySelected(val categoryId: UUID?) : ActivitiesEvent
 
     data object SaveClicked : ActivitiesEvent
 

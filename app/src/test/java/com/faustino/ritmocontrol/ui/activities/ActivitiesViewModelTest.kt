@@ -1,6 +1,8 @@
 package com.faustino.ritmocontrol.ui.activities
 
+import com.faustino.ritmocontrol.domain.Category
 import com.faustino.ritmocontrol.domain.TrackedActivity
+import com.faustino.ritmocontrol.ui.categories.FakeCategoryRepository
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -36,6 +38,19 @@ class ActivitiesViewModelTest {
         isArchived = true
     )
 
+    private val activeCategory = Category(
+        id = UUID.fromString("00000000-0000-0000-0000-000000000101"),
+        name = "Deporte",
+        color = 0xFF112233L
+    )
+
+    private val archivedCategory = Category(
+        id = UUID.fromString("00000000-0000-0000-0000-000000000102"),
+        name = "Estudio",
+        color = 0xFF445566L,
+        isArchived = true
+    )
+
     @Before
     fun setUp() {
         Dispatchers.setMain(StandardTestDispatcher())
@@ -48,7 +63,10 @@ class ActivitiesViewModelTest {
 
     @Test
     fun `el estado inicial esta cargando`() {
-        val viewModel = ActivitiesViewModel(FakeTrackedActivityRepository())
+        val viewModel = ActivitiesViewModel(
+            FakeTrackedActivityRepository(),
+            FakeCategoryRepository()
+        )
 
         assertTrue(viewModel.uiState.value.isLoading)
         assertTrue(viewModel.uiState.value.activities.isEmpty())
@@ -114,24 +132,70 @@ class ActivitiesViewModelTest {
         assertFalse(editor!!.isEditing)
         assertEquals("", editor.name)
         assertEquals(DEFAULT_ACTIVITY_COLOR, editor.color)
+        assertNull(editor.categoryId)
         assertFalse(editor.nameError)
+    }
+
+    @Test
+    fun `agregar muestra solo las categorias activas en el selector`() = runTest {
+        val categoryRepository = FakeCategoryRepository()
+        categoryRepository.setCategories(listOf(activeCategory, archivedCategory))
+        val viewModel = createViewModel(
+            repository = FakeTrackedActivityRepository(),
+            categoryRepository = categoryRepository
+        )
+        advanceUntilIdle()
+
+        viewModel.onEvent(ActivitiesEvent.AddClicked)
+        advanceUntilIdle()
+
+        val editor = viewModel.uiState.value.editor
+        assertTrue(editor != null)
+        assertNull(editor!!.categoryId)
+        assertEquals(listOf(activeCategory), editor.categoryOptions)
+    }
+
+    @Test
+    fun `editar conserva la categoria actual aunque este archivada`() = runTest {
+        val activity = activeActivity.copy(categoryId = archivedCategory.id)
+        val repository = FakeTrackedActivityRepository()
+        repository.setActivities(listOf(activity))
+        val categoryRepository = FakeCategoryRepository()
+        categoryRepository.setCategories(listOf(activeCategory, archivedCategory))
+        val viewModel = createViewModel(repository, categoryRepository)
+        advanceUntilIdle()
+
+        viewModel.onEvent(ActivitiesEvent.EditClicked(activity))
+        advanceUntilIdle()
+
+        val editor = viewModel.uiState.value.editor
+        assertTrue(editor != null)
+        assertEquals(archivedCategory.id, editor!!.categoryId)
+        assertEquals(
+            setOf(activeCategory, archivedCategory),
+            editor.categoryOptions.toSet()
+        )
     }
 
     @Test
     fun `guardar crea la actividad con el nombre recortado`() = runTest {
         val repository = FakeTrackedActivityRepository()
-        val viewModel = createViewModel(repository)
+        val categoryRepository = FakeCategoryRepository()
+        categoryRepository.setCategories(listOf(activeCategory))
+        val viewModel = createViewModel(repository, categoryRepository)
         advanceUntilIdle()
 
         viewModel.onEvent(ActivitiesEvent.AddClicked)
         viewModel.onEvent(ActivitiesEvent.NameChanged("  Natacion  "))
         viewModel.onEvent(ActivitiesEvent.ColorChanged(0xFF00FF00L))
+        viewModel.onEvent(ActivitiesEvent.CategorySelected(activeCategory.id))
         viewModel.onEvent(ActivitiesEvent.SaveClicked)
         advanceUntilIdle()
 
         assertEquals(1, repository.created.size)
         assertEquals("Natacion", repository.created.single().name)
         assertEquals(0xFF00FF00L, repository.created.single().color)
+        assertEquals(activeCategory.id, repository.created.single().categoryId)
         assertNull(viewModel.uiState.value.editor)
         assertEquals(listOf("Natacion"), viewModel.uiState.value.activities.map { it.name })
     }
@@ -154,15 +218,18 @@ class ActivitiesViewModelTest {
     }
 
     @Test
-    fun `editar actualiza el nombre y el color`() = runTest {
+    fun `editar actualiza el nombre, el color y la categoria`() = runTest {
         val repository = FakeTrackedActivityRepository()
         repository.setActivities(listOf(activeActivity))
-        val viewModel = createViewModel(repository)
+        val categoryRepository = FakeCategoryRepository()
+        categoryRepository.setCategories(listOf(activeCategory))
+        val viewModel = createViewModel(repository, categoryRepository)
         advanceUntilIdle()
 
         viewModel.onEvent(ActivitiesEvent.EditClicked(activeActivity))
         viewModel.onEvent(ActivitiesEvent.NameChanged("Estudiar"))
         viewModel.onEvent(ActivitiesEvent.ColorChanged(0xFF0000FFL))
+        viewModel.onEvent(ActivitiesEvent.CategorySelected(activeCategory.id))
         viewModel.onEvent(ActivitiesEvent.SaveClicked)
         advanceUntilIdle()
 
@@ -170,8 +237,27 @@ class ActivitiesViewModelTest {
         assertEquals(activeActivity.id, updated.id)
         assertEquals("Estudiar", updated.name)
         assertEquals(0xFF0000FFL, updated.color)
+        assertEquals(activeCategory.id, updated.categoryId)
         assertFalse(updated.isArchived)
         assertNull(viewModel.uiState.value.editor)
+    }
+
+    @Test
+    fun `seleccionar sin categoria limpia la categoria de la actividad`() = runTest {
+        val activity = activeActivity.copy(categoryId = activeCategory.id)
+        val repository = FakeTrackedActivityRepository()
+        repository.setActivities(listOf(activity))
+        val categoryRepository = FakeCategoryRepository()
+        categoryRepository.setCategories(listOf(activeCategory))
+        val viewModel = createViewModel(repository, categoryRepository)
+        advanceUntilIdle()
+
+        viewModel.onEvent(ActivitiesEvent.EditClicked(activity))
+        viewModel.onEvent(ActivitiesEvent.CategorySelected(null))
+        viewModel.onEvent(ActivitiesEvent.SaveClicked)
+        advanceUntilIdle()
+
+        assertNull(repository.updated.single().categoryId)
     }
 
     @Test
@@ -217,9 +303,10 @@ class ActivitiesViewModelTest {
     }
 
     private fun TestScope.createViewModel(
-        repository: FakeTrackedActivityRepository
+        repository: FakeTrackedActivityRepository,
+        categoryRepository: FakeCategoryRepository = FakeCategoryRepository()
     ): ActivitiesViewModel {
-        val viewModel = ActivitiesViewModel(repository)
+        val viewModel = ActivitiesViewModel(repository, categoryRepository)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect {}
         }

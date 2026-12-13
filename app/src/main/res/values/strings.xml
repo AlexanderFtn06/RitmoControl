@@ -13,6 +13,8 @@
     <string name="activity_editor_edit_title">Editar actividad</string>
     <string name="activity_name_label">Nombre</string>
     <string name="activity_name_required">El nombre no puede estar vacío</string>
+    <string name="category_label">Categoría</string>
+    <string name="category_none">Sin categoría</string>
 
     <string name="categories_title">Categorías</string>
     <string name="categories_add">Nueva categoría</string>
