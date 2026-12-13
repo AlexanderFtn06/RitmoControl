@@ -19,8 +19,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimeInput
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDialog
+import androidx.compose.material3.TimePickerDialogDefaults
+import androidx.compose.material3.TimePickerDisplayMode
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -179,6 +182,7 @@ fun TimeEntryEditorDialog(
             initialMinute = state.startTime.minute,
             is24Hour = true
         )
+        var displayMode by remember { mutableStateOf(TimePickerDisplayMode.Input) }
         TimePickerDialog(
             onDismissRequest = { showStartTimePicker = false },
             confirmButton = {
@@ -195,6 +199,18 @@ fun TimeEntryEditorDialog(
                     Text(stringResource(R.string.action_accept))
                 }
             },
+            modeToggleButton = {
+                TimePickerDialogDefaults.DisplayModeToggle(
+                    onDisplayModeChange = {
+                        displayMode = if (displayMode == TimePickerDisplayMode.Input) {
+                            TimePickerDisplayMode.Picker
+                        } else {
+                            TimePickerDisplayMode.Input
+                        }
+                    },
+                    displayMode = displayMode
+                )
+            },
             dismissButton = {
                 TextButton(onClick = { showStartTimePicker = false }) {
                     Text(stringResource(R.string.action_cancel))
@@ -202,7 +218,11 @@ fun TimeEntryEditorDialog(
             },
             title = { Text(stringResource(R.string.history_editor_start_time)) }
         ) {
-            TimePicker(state = pickerState)
+            if (displayMode == TimePickerDisplayMode.Input) {
+                TimeInput(state = pickerState)
+            } else {
+                TimePicker(state = pickerState)
+            }
         }
     }
 
@@ -240,6 +260,7 @@ fun TimeEntryEditorDialog(
             initialMinute = state.endTime.minute,
             is24Hour = true
         )
+        var displayMode by remember { mutableStateOf(TimePickerDisplayMode.Input) }
         TimePickerDialog(
             onDismissRequest = { showEndTimePicker = false },
             confirmButton = {
@@ -256,6 +277,18 @@ fun TimeEntryEditorDialog(
                     Text(stringResource(R.string.action_accept))
                 }
             },
+            modeToggleButton = {
+                TimePickerDialogDefaults.DisplayModeToggle(
+                    onDisplayModeChange = {
+                        displayMode = if (displayMode == TimePickerDisplayMode.Input) {
+                            TimePickerDisplayMode.Picker
+                        } else {
+                            TimePickerDisplayMode.Input
+                        }
+                    },
+                    displayMode = displayMode
+                )
+            },
             dismissButton = {
                 TextButton(onClick = { showEndTimePicker = false }) {
                     Text(stringResource(R.string.action_cancel))
@@ -263,7 +296,11 @@ fun TimeEntryEditorDialog(
             },
             title = { Text(stringResource(R.string.history_editor_end_time)) }
         ) {
-            TimePicker(state = pickerState)
+            if (displayMode == TimePickerDisplayMode.Input) {
+                TimeInput(state = pickerState)
+            } else {
+                TimePicker(state = pickerState)
+            }
         }
     }
 }
