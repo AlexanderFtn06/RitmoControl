@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -24,10 +25,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.faustino.ritmocontrol.R
 import com.faustino.ritmocontrol.ui.activities.ActivitiesRoute
+import com.faustino.ritmocontrol.ui.history.HistoryRoute
 import com.faustino.ritmocontrol.ui.timer.TimerRoute
 
 object RitmoControlRoutes {
     const val TIMER = "timer"
+    const val HISTORY = "history"
     const val ACTIVITIES = "activities"
 }
 
@@ -42,6 +45,11 @@ private val topLevelDestinations = listOf(
         route = RitmoControlRoutes.TIMER,
         labelRes = R.string.nav_timer,
         icon = Icons.Filled.PlayArrow
+    ),
+    TopLevelDestination(
+        route = RitmoControlRoutes.HISTORY,
+        labelRes = R.string.nav_history,
+        icon = Icons.Filled.DateRange
     ),
     TopLevelDestination(
         route = RitmoControlRoutes.ACTIVITIES,
@@ -94,6 +102,9 @@ fun RitmoControlNavHost(modifier: Modifier = Modifier) {
         ) {
             composable(RitmoControlRoutes.TIMER) {
                 TimerRoute()
+            }
+            composable(RitmoControlRoutes.HISTORY) {
+                HistoryRoute()
             }
             composable(RitmoControlRoutes.ACTIVITIES) {
                 ActivitiesRoute()

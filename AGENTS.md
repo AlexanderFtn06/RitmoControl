@@ -12,7 +12,7 @@
   - `di`: módulos de Hilt (`DatabaseModule`).
   - `ui/theme`: el tema de Compose.
   - `ui/<funcionalidad>`: pantallas, componentes y ViewModels
-    (`activities`, `timer` —incluye historial— y `summary`).
+    (`activities`, `timer`, `history` y `summary`).
 - No crear carpetas vacías ni archivos `.gitkeep`: una carpeta existe cuando tiene contenido.
 - Un archivo por componente (modelo, entidad, DAO, repositorio, ViewModel, pantalla).
 - En `domain`, los modelos e interfaces van directamente en la carpeta `domain`

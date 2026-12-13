@@ -17,11 +17,16 @@
     <string name="activity_color_option">Color %1$d</string>
 
     <string name="nav_timer">Cronómetro</string>
+    <string name="nav_history">Historial</string>
     <string name="nav_activities">Actividades</string>
     <string name="timer_title">Cronómetro</string>
     <string name="timer_start">Iniciar</string>
     <string name="timer_stop">Detener</string>
     <string name="timer_empty">No hay actividades todavía. Crea una en Actividades.</string>
+
+    <string name="history_title">Historial</string>
+    <string name="history_empty">No hay registros todavía.</string>
+    <string name="history_day_total">Total: %1$s</string>
 
     <string name="action_save">Guardar</string>
     <string name="action_cancel">Cancelar</string>
