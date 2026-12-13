@@ -16,6 +16,10 @@ class FakeTimeEntryRepository : TimeEntryRepository {
 
     private val entries = MutableStateFlow<List<TimeEntry>>(emptyList())
 
+    val overlapRequests = mutableListOf<Pair<Instant, Instant>>()
+    var completedRequests = 0
+        private set
+
     fun activeEntry(): TimeEntry? = entries.value.firstOrNull { it.endTime == null }
 
     fun entriesFor(activityId: UUID): List<TimeEntry> =
@@ -30,17 +34,21 @@ class FakeTimeEntryRepository : TimeEntryRepository {
     override fun observeActive(): Flow<TimeEntry?> =
         entries.map { list -> list.firstOrNull { it.endTime == null } }
 
-    override fun observeCompleted(): Flow<List<TimeEntry>> =
-        entries.map { list ->
+    override fun observeCompleted(): Flow<List<TimeEntry>> {
+        completedRequests++
+        return entries.map { list ->
             list.filter { it.endTime != null }.sortedByDescending { it.startTime }
         }
+    }
 
-    override fun observeOverlapping(start: Instant, end: Instant): Flow<List<TimeEntry>> =
-        entries.map { list ->
+    override fun observeOverlapping(start: Instant, end: Instant): Flow<List<TimeEntry>> {
+        overlapRequests += start to end
+        return entries.map { list ->
             list.filter { entry ->
                 entry.startTime < end && (entry.endTime == null || entry.endTime > start)
             }
         }
+    }
 
     override suspend fun getById(id: UUID): TimeEntry? =
         entries.value.firstOrNull { it.id == id }
