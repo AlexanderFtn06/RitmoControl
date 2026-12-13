@@ -5,8 +5,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -31,19 +35,34 @@ fun HistoryRoute(
     viewModel: HistoryViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    HistoryScreen(uiState = uiState)
+    HistoryScreen(uiState = uiState, onEvent = viewModel::onEvent)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(
     uiState: HistoryUiState,
+    onEvent: (HistoryEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(title = { Text(stringResource(R.string.history_title)) })
+        },
+        floatingActionButton = {
+            if (uiState.canAdd) {
+                ExtendedFloatingActionButton(
+                    onClick = { onEvent(HistoryEvent.AddClicked) },
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = null
+                        )
+                    },
+                    text = { Text(stringResource(R.string.history_add)) }
+                )
+            }
         }
     ) { innerPadding ->
         when {
@@ -76,10 +95,18 @@ fun HistoryScreen(
                     .padding(innerPadding)
             ) {
                 items(uiState.days, key = { it.date.toString() }) { day ->
-                    HistoryDaySection(day = day)
+                    HistoryDaySection(day = day, onEvent = onEvent)
                 }
             }
         }
+    }
+
+    uiState.editor?.let { editor ->
+        TimeEntryEditorDialog(state = editor, onEvent = onEvent)
+    }
+
+    uiState.pendingDelete?.let { entry ->
+        DeleteEntryDialog(entry = entry, onEvent = onEvent)
     }
 }
 
@@ -127,8 +154,10 @@ private fun HistoryScreenPreview() {
                         )
                     )
                 ),
-                isLoading = false
-            )
+                isLoading = false,
+                canAdd = true
+            ),
+            onEvent = {}
         )
     }
 }

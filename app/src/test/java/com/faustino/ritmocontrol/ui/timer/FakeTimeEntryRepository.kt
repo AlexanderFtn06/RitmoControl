@@ -41,6 +41,9 @@ class FakeTimeEntryRepository : TimeEntryRepository {
             }
         }
 
+    override suspend fun getById(id: UUID): TimeEntry? =
+        entries.value.firstOrNull { it.id == id }
+
     override suspend fun start(activityId: UUID, at: Instant): TimeEntry {
         val active = activeEntry()
         if (active?.activityId == activityId) return active

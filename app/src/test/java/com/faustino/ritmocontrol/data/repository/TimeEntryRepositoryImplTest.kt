@@ -161,6 +161,16 @@ class TimeEntryRepositoryImplTest {
     }
 
     @Test
+    fun `getById devuelve el registro completo`() = runBlocking {
+        val entry = success(
+            repository.create(activityA.id, t0, t0.plusSeconds(3600))
+        )
+
+        assertEquals(entry, repository.getById(entry.id))
+        assertNull(repository.getById(UUID.randomUUID()))
+    }
+
+    @Test
     fun `create guarda un registro cerrado`() = runBlocking {
         val entry = success(
             repository.create(activityA.id, t0, t0.plusSeconds(3600))

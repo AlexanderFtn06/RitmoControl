@@ -12,6 +12,8 @@ interface TimeEntryRepository {
 
     fun observeOverlapping(start: Instant, end: Instant): Flow<List<TimeEntry>>
 
+    suspend fun getById(id: UUID): TimeEntry?
+
     suspend fun start(activityId: UUID, at: Instant): TimeEntry
 
     suspend fun stop(at: Instant): TimeEntry?

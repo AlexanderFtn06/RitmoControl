@@ -24,6 +24,7 @@ import java.util.Locale
 @Composable
 fun HistoryDaySection(
     day: HistoryDayUi,
+    onEvent: (HistoryEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -51,7 +52,7 @@ fun HistoryDaySection(
             )
         }
         day.entries.forEach { entry ->
-            HistoryEntryRow(entry = entry)
+            HistoryEntryRow(entry = entry, onEvent = onEvent)
         }
         HorizontalDivider()
     }

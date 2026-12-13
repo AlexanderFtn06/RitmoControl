@@ -32,6 +32,9 @@ class TimeEntryRepositoryImpl @Inject constructor(
             entries.map { it.toDomain() }
         }
 
+    override suspend fun getById(id: UUID): TimeEntry? =
+        dao.getById(id)?.toDomain()
+
     override suspend fun start(activityId: UUID, at: Instant): TimeEntry =
         database.withTransaction {
             val active = dao.getActive()
