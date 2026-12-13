@@ -6,14 +6,16 @@ import androidx.room.TypeConverters
 
 @Database(
     entities = [
+        CategoryEntity::class,
         TrackedActivityEntity::class,
         TimeEntryEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
 abstract class RitmoControlDatabase : RoomDatabase() {
+    abstract fun categoryDao(): CategoryDao
     abstract fun trackedActivityDao(): TrackedActivityDao
     abstract fun timeEntryDao(): TimeEntryDao
 }

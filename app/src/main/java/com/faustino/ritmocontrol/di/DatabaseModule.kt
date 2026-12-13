@@ -2,6 +2,8 @@ package com.faustino.ritmocontrol.di
 
 import android.content.Context
 import androidx.room.Room
+import com.faustino.ritmocontrol.data.local.CategoryDao
+import com.faustino.ritmocontrol.data.local.MIGRATION_1_2
 import com.faustino.ritmocontrol.data.local.RitmoControlDatabase
 import com.faustino.ritmocontrol.data.local.TimeEntryDao
 import com.faustino.ritmocontrol.data.local.TrackedActivityDao
@@ -25,7 +27,13 @@ object DatabaseModule {
             context,
             RitmoControlDatabase::class.java,
             DATABASE_NAME
-        ).build()
+        )
+            .addMigrations(MIGRATION_1_2)
+            .build()
+
+    @Provides
+    fun provideCategoryDao(database: RitmoControlDatabase): CategoryDao =
+        database.categoryDao()
 
     @Provides
     fun provideTrackedActivityDao(database: RitmoControlDatabase): TrackedActivityDao =

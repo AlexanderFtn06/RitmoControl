@@ -6,12 +6,14 @@ fun TrackedActivityEntity.toDomain(): TrackedActivity = TrackedActivity(
     id = id,
     name = name,
     color = color,
-    isArchived = isArchived
+    isArchived = isArchived,
+    categoryId = categoryId
 )
 
 fun TrackedActivity.toEntity(): TrackedActivityEntity = TrackedActivityEntity(
     id = id,
     name = name,
     color = color,
-    isArchived = isArchived
+    isArchived = isArchived,
+    categoryId = categoryId
 )
