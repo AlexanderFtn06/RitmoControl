@@ -26,6 +26,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.faustino.ritmocontrol.R
 import com.faustino.ritmocontrol.ui.activities.ActivitiesRoute
+import com.faustino.ritmocontrol.ui.categories.CategoriesRoute
 import com.faustino.ritmocontrol.ui.history.HistoryRoute
 import com.faustino.ritmocontrol.ui.summary.SummaryRoute
 import com.faustino.ritmocontrol.ui.timer.TimerRoute
@@ -35,6 +36,7 @@ object RitmoControlRoutes {
     const val HISTORY = "history"
     const val SUMMARY = "summary"
     const val ACTIVITIES = "activities"
+    const val CATEGORIES = "categories"
 }
 
 private data class TopLevelDestination(
@@ -76,27 +78,29 @@ fun RitmoControlNavHost(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            NavigationBar {
-                topLevelDestinations.forEach { destination ->
-                    NavigationBarItem(
-                        selected = currentRoute == destination.route,
-                        onClick = {
-                            navController.navigate(destination.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
+            if (currentRoute != RitmoControlRoutes.CATEGORIES) {
+                NavigationBar {
+                    topLevelDestinations.forEach { destination ->
+                        NavigationBarItem(
+                            selected = currentRoute == destination.route,
+                            onClick = {
+                                navController.navigate(destination.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = destination.icon,
-                                contentDescription = null
-                            )
-                        },
-                        label = { Text(stringResource(destination.labelRes)) }
-                    )
+                            },
+                            icon = {
+                                Icon(
+                                    imageVector = destination.icon,
+                                    contentDescription = null
+                                )
+                            },
+                            label = { Text(stringResource(destination.labelRes)) }
+                        )
+                    }
                 }
             }
         }
@@ -118,7 +122,16 @@ fun RitmoControlNavHost(modifier: Modifier = Modifier) {
                 SummaryRoute()
             }
             composable(RitmoControlRoutes.ACTIVITIES) {
-                ActivitiesRoute()
+                ActivitiesRoute(
+                    onManageCategories = {
+                        navController.navigate(RitmoControlRoutes.CATEGORIES)
+                    }
+                )
+            }
+            composable(RitmoControlRoutes.CATEGORIES) {
+                CategoriesRoute(
+                    onBack = { navController.popBackStack() }
+                )
             }
         }
     }

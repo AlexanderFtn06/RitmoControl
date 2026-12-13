@@ -42,10 +42,15 @@ import java.util.UUID
 
 @Composable
 fun ActivitiesRoute(
+    onManageCategories: () -> Unit,
     viewModel: ActivitiesViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    ActivitiesScreen(uiState = uiState, onEvent = viewModel::onEvent)
+    ActivitiesScreen(
+        uiState = uiState,
+        onEvent = viewModel::onEvent,
+        onManageCategories = onManageCategories
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -53,12 +58,20 @@ fun ActivitiesRoute(
 fun ActivitiesScreen(
     uiState: ActivitiesUiState,
     onEvent: (ActivitiesEvent) -> Unit,
+    onManageCategories: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(title = { Text(stringResource(R.string.activities_title)) })
+            TopAppBar(
+                title = { Text(stringResource(R.string.activities_title)) },
+                actions = {
+                    TextButton(onClick = onManageCategories) {
+                        Text(stringResource(R.string.categories_title))
+                    }
+                }
+            )
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(

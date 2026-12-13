@@ -1,9 +1,10 @@
 package com.faustino.ritmocontrol.ui.activities
 
 import com.faustino.ritmocontrol.domain.TrackedActivity
+import com.faustino.ritmocontrol.ui.common.DEFAULT_COLOR
 
 /** Primer color de la paleta; se usa al crear una actividad. */
-const val DEFAULT_ACTIVITY_COLOR: Long = 0xFF6750A4L
+const val DEFAULT_ACTIVITY_COLOR: Long = DEFAULT_COLOR
 
 data class ActivitiesUiState(
     val activities: List<TrackedActivity> = emptyList(),

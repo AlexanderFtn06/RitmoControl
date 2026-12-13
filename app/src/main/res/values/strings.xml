@@ -13,8 +13,21 @@
     <string name="activity_editor_edit_title">Editar actividad</string>
     <string name="activity_name_label">Nombre</string>
     <string name="activity_name_required">El nombre no puede estar vacío</string>
-    <string name="activity_color_label">Color</string>
-    <string name="activity_color_option">Color %1$d</string>
+
+    <string name="categories_title">Categorías</string>
+    <string name="categories_add">Nueva categoría</string>
+    <string name="categories_show_archived">Mostrar archivadas</string>
+    <string name="categories_empty">No hay categorías todavía</string>
+    <string name="categories_archived_label">Archivada</string>
+    <string name="categories_archive">Archivar</string>
+    <string name="categories_unarchive">Desarchivar</string>
+    <string name="category_editor_new_title">Nueva categoría</string>
+    <string name="category_editor_edit_title">Editar categoría</string>
+    <string name="category_name_label">Nombre</string>
+    <string name="category_name_required">El nombre no puede estar vacío</string>
+
+    <string name="color_label">Color</string>
+    <string name="color_option">Color %1$d</string>
 
     <string name="nav_timer">Cronómetro</string>
     <string name="nav_history">Historial</string>
@@ -63,6 +76,7 @@
 
     <string name="action_save">Guardar</string>
     <string name="action_cancel">Cancelar</string>
+    <string name="action_back">Volver</string>
     <string name="action_accept">Aceptar</string>
     <string name="action_delete">Eliminar</string>
 </resources>
