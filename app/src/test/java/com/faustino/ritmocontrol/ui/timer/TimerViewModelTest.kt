@@ -1,8 +1,12 @@
 package com.faustino.ritmocontrol.ui.timer
 
+import com.faustino.ritmocontrol.domain.TimeEntry
 import com.faustino.ritmocontrol.domain.TrackedActivity
 import com.faustino.ritmocontrol.ui.activities.FakeTrackedActivityRepository
 import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -61,7 +65,8 @@ class TimerViewModelTest {
         val viewModel = TimerViewModel(
             FakeTimeEntryRepository(),
             FakeTrackedActivityRepository(),
-            FakeClock()
+            FakeClock(),
+            ZoneOffset.UTC
         )
 
         assertTrue(viewModel.uiState.value.isLoading)
@@ -134,6 +139,7 @@ class TimerViewModelTest {
 
         val item = viewModel.uiState.value.activities.single { it.id == activityA.id }
         assertEquals(5L, item.elapsedSeconds)
+        assertEquals(5L, item.todaySeconds)
     }
 
     @Test
@@ -212,12 +218,121 @@ class TimerViewModelTest {
         assertEquals(42L, item.elapsedSeconds)
     }
 
+    @Test
+    fun `muestra el total de hoy por actividad incluyendo la sesion activa`() = runTest {
+        val clock = FakeClock()
+        val timeRepository = FakeTimeEntryRepository()
+        val activityRepository = FakeTrackedActivityRepository()
+        activityRepository.setActivities(listOf(activityA, activityC))
+        timeRepository.setEntries(
+            listOf(
+                TimeEntry(
+                    id = UUID.randomUUID(),
+                    activityId = activityA.id,
+                    startTime = Instant.parse("2026-01-01T08:00:00Z"),
+                    endTime = Instant.parse("2026-01-01T09:00:00Z")
+                ),
+                TimeEntry(
+                    id = UUID.randomUUID(),
+                    activityId = activityA.id,
+                    startTime = Instant.parse("2026-01-01T09:00:00Z"),
+                    endTime = null
+                ),
+                TimeEntry(
+                    id = UUID.randomUUID(),
+                    activityId = activityC.id,
+                    startTime = Instant.parse("2026-01-01T07:00:00Z"),
+                    endTime = Instant.parse("2026-01-01T07:30:00Z")
+                )
+            )
+        )
+        val viewModel = createViewModel(timeRepository, activityRepository, clock)
+        runCurrent()
+
+        val activities = viewModel.uiState.value.activities.associateBy { it.id }
+        assertEquals(7_200L, activities.getValue(activityA.id).todaySeconds)
+        assertEquals(1_800L, activities.getValue(activityC.id).todaySeconds)
+    }
+
+    @Test
+    fun `el total de hoy de la actividad activa avanza cada segundo`() = runTest {
+        val clock = FakeClock()
+        val timeRepository = FakeTimeEntryRepository()
+        val activityRepository = FakeTrackedActivityRepository()
+        activityRepository.setActivities(listOf(activityA))
+        val viewModel = createViewModel(timeRepository, activityRepository, clock)
+        runCurrent()
+
+        viewModel.onEvent(TimerEvent.StartClicked(activityA.id))
+        runCurrent()
+        clock.advanceBy(Duration.ofSeconds(7))
+        advanceTimeBy(1_000)
+        runCurrent()
+
+        val item = viewModel.uiState.value.activities.single { it.id == activityA.id }
+        assertEquals(7L, item.elapsedSeconds)
+        assertEquals(7L, item.todaySeconds)
+    }
+
+    @Test
+    fun `una sesion activa empezada ayer solo suma la parte de hoy`() = runTest {
+        val clock = FakeClock(Instant.parse("2026-01-02T00:30:00Z"))
+        val timeRepository = FakeTimeEntryRepository()
+        val activityRepository = FakeTrackedActivityRepository()
+        activityRepository.setActivities(listOf(activityA))
+        timeRepository.setEntries(
+            listOf(
+                TimeEntry(
+                    id = UUID.randomUUID(),
+                    activityId = activityA.id,
+                    startTime = Instant.parse("2026-01-01T23:00:00Z"),
+                    endTime = null
+                )
+            )
+        )
+        val viewModel = createViewModel(timeRepository, activityRepository, clock)
+        runCurrent()
+
+        val item = viewModel.uiState.value.activities.single { it.id == activityA.id }
+        assertEquals(5_400L, item.elapsedSeconds)
+        assertEquals(1_800L, item.todaySeconds)
+    }
+
+    @Test
+    fun `los registros cerrados de ayer no suman al total de hoy`() = runTest {
+        val clock = FakeClock()
+        val timeRepository = FakeTimeEntryRepository()
+        val activityRepository = FakeTrackedActivityRepository()
+        activityRepository.setActivities(listOf(activityA))
+        timeRepository.setEntries(
+            listOf(
+                TimeEntry(
+                    id = UUID.randomUUID(),
+                    activityId = activityA.id,
+                    startTime = Instant.parse("2025-12-31T10:00:00Z"),
+                    endTime = Instant.parse("2025-12-31T11:00:00Z")
+                )
+            )
+        )
+        val viewModel = createViewModel(timeRepository, activityRepository, clock)
+        runCurrent()
+
+        val item = viewModel.uiState.value.activities.single { it.id == activityA.id }
+        assertEquals(0L, item.todaySeconds)
+    }
+
     private fun TestScope.createViewModel(
         timeRepository: FakeTimeEntryRepository,
         activityRepository: FakeTrackedActivityRepository,
-        clock: FakeClock
+        clock: FakeClock,
+        zoneId: ZoneId = ZoneOffset.UTC
     ): TimerViewModel {
-        val viewModel = TimerViewModel(timeRepository, activityRepository, clock)
+        val viewModel = TimerViewModel(
+            timeRepository,
+            activityRepository,
+            clock,
+            zoneId
+        )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect {}
         }

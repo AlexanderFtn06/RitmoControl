@@ -14,5 +14,6 @@ data class TimerActivityItem(
     val name: String,
     val color: Long,
     val isActive: Boolean,
-    val elapsedSeconds: Long
+    val elapsedSeconds: Long,
+    val todaySeconds: Long = 0L
 )

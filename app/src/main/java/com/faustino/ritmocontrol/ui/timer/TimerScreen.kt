@@ -94,14 +94,16 @@ private fun TimerScreenPreview() {
                         name = "Correr",
                         color = 0xFF43A047L,
                         isActive = true,
-                        elapsedSeconds = 125
+                        elapsedSeconds = 125,
+                        todaySeconds = 3_725
                     ),
                     TimerActivityItem(
                         id = UUID.randomUUID(),
                         name = "Leer",
                         color = 0xFF1E88E5L,
                         isActive = false,
-                        elapsedSeconds = 0
+                        elapsedSeconds = 0,
+                        todaySeconds = 1_800
                     )
                 ),
                 isLoading = false

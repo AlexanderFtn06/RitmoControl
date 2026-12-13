@@ -2,58 +2,63 @@ package com.faustino.ritmocontrol.ui.timer
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.faustino.ritmocontrol.domain.TimeEntry
+import com.faustino.ritmocontrol.domain.DailyTotals
 import com.faustino.ritmocontrol.domain.TimeEntryRepository
 import com.faustino.ritmocontrol.domain.TrackedActivityRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
 import javax.inject.Inject
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class TimerViewModel @Inject constructor(
     private val timeEntryRepository: TimeEntryRepository,
     private val trackedActivityRepository: TrackedActivityRepository,
-    private val clock: Clock
+    private val clock: Clock,
+    private val zoneId: ZoneId
 ) : ViewModel() {
 
     /**
-     * Emite la entrada activa junto con el instante actual.
-     * Solo tickea cuando hay una entrada activa; el tiempo transcurrido
-     * siempre se recalcula desde startTime, nunca se acumula.
+     * Emite el instante actual cada segundo mientras la pantalla está visible.
+     * El tiempo transcurrido y el total de hoy se recalculan siempre desde
+     * los registros y el reloj, nunca se acumulan.
      */
-    private val session: Flow<TimerSession> = timeEntryRepository.observeActive()
-        .flatMapLatest { entry ->
-            if (entry == null) {
-                flowOf(TimerSession(entry = null, now = clock.instant()))
-            } else {
-                flow {
-                    while (true) {
-                        emit(TimerSession(entry = entry, now = clock.instant()))
-                        delay(TICK_INTERVAL_MILLIS)
-                    }
-                }
-            }
+    private val ticker: Flow<Instant> = flow {
+        while (true) {
+            emit(clock.instant())
+            delay(TICK_INTERVAL_MILLIS)
         }
+    }
 
     val uiState: StateFlow<TimerUiState> = combine(
         trackedActivityRepository.observeAll(),
-        session
-    ) { activities, currentSession ->
-        val activeEntry = currentSession.entry
+        timeEntryRepository.observeActive(),
+        timeEntryRepository.observeCompleted(),
+        ticker
+    ) { activities, activeEntry, completedEntries, now ->
+        val today = now.atZone(zoneId).toLocalDate()
+        val entriesForTotals = if (activeEntry == null) {
+            completedEntries
+        } else {
+            completedEntries + activeEntry
+        }
+        val todayTotals = DailyTotals.totalsForDate(
+            entries = entriesForTotals,
+            date = today,
+            zone = zoneId,
+            now = now
+        )
+
         TimerUiState(
             activities = activities
                 .filter { activity ->
@@ -67,8 +72,12 @@ class TimerViewModel @Inject constructor(
                         color = activity.color,
                         isActive = active != null,
                         elapsedSeconds = active?.let {
-                            elapsedSeconds(it.startTime, currentSession.now)
-                        } ?: 0L
+                            elapsedSeconds(it.startTime, now)
+                        } ?: 0L,
+                        todaySeconds = todayTotals[activity.id]
+                            ?.seconds
+                            ?.coerceAtLeast(0)
+                            ?: 0L
                     )
                 },
             isLoading = false
@@ -92,11 +101,6 @@ class TimerViewModel @Inject constructor(
 
     private fun elapsedSeconds(startTime: Instant, now: Instant): Long =
         Duration.between(startTime, now).seconds.coerceAtLeast(0)
-
-    private data class TimerSession(
-        val entry: TimeEntry?,
-        val now: Instant
-    )
 
     private companion object {
         const val TICK_INTERVAL_MILLIS = 1_000L

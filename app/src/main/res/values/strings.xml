@@ -22,6 +22,7 @@
     <string name="timer_title">Cronómetro</string>
     <string name="timer_start">Iniciar</string>
     <string name="timer_stop">Detener</string>
+    <string name="timer_today_total">Hoy: %1$s</string>
     <string name="timer_empty">No hay actividades todavía. Crea una en Actividades.</string>
 
     <string name="history_title">Historial</string>

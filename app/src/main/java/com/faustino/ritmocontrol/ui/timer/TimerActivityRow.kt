@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.faustino.ritmocontrol.R
+import com.faustino.ritmocontrol.ui.common.formatDuration
 import java.util.Locale
 
 @Composable
@@ -48,6 +49,14 @@ fun TimerActivityRow(
             Text(
                 text = item.name,
                 style = MaterialTheme.typography.bodyLarge
+            )
+            Text(
+                text = stringResource(
+                    R.string.timer_today_total,
+                    formatDuration(item.todaySeconds)
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (item.isActive) {
                 Text(
