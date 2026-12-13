@@ -12,14 +12,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.faustino.ritmocontrol.R
+import com.faustino.ritmocontrol.ui.common.formatDayHeader
 import com.faustino.ritmocontrol.ui.common.formatDuration
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.Locale
 
 @Composable
 fun HistoryDaySection(
@@ -36,11 +32,11 @@ fun HistoryDaySection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = formatDay(day.date),
+                text = formatDayHeader(day.date),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                softWrap = false
             )
             Text(
                 text = stringResource(
@@ -48,25 +44,14 @@ fun HistoryDaySection(
                     formatDuration(day.totalSeconds)
                 ),
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false
             )
         }
         day.entries.forEach { entry ->
             HistoryEntryRow(entry = entry, onEvent = onEvent)
         }
         HorizontalDivider()
-    }
-}
-
-private fun formatDay(date: LocalDate): String {
-    val formatted = date.format(
-        DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
-    )
-    return formatted.replaceFirstChar { character ->
-        if (character.isLowerCase()) {
-            character.titlecase(Locale.getDefault())
-        } else {
-            character.toString()
-        }
     }
 }
