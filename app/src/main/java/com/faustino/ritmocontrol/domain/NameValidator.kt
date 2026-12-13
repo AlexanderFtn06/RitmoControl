@@ -1,10 +1,10 @@
 package com.faustino.ritmocontrol.domain
 
 /**
- * Regla de negocio única para el nombre de una actividad.
+ * Regla de negocio única para el nombre de una entidad.
  * Devuelve el nombre recortado o null si queda vacío.
  */
-object ActivityNameValidator {
+object NameValidator {
 
     fun normalize(raw: String): String? {
         val trimmed = raw.trim()

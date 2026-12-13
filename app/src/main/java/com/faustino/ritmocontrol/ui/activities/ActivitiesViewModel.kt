@@ -2,7 +2,7 @@ package com.faustino.ritmocontrol.ui.activities
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.faustino.ritmocontrol.domain.ActivityNameValidator
+import com.faustino.ritmocontrol.domain.NameValidator
 import com.faustino.ritmocontrol.domain.TrackedActivity
 import com.faustino.ritmocontrol.domain.TrackedActivityRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -72,7 +72,7 @@ class ActivitiesViewModel @Inject constructor(
 
     private fun save() {
         val current = editor.value ?: return
-        val name = ActivityNameValidator.normalize(current.name)
+        val name = NameValidator.normalize(current.name)
         if (name == null) {
             editor.value = current.copy(nameError = true)
             return

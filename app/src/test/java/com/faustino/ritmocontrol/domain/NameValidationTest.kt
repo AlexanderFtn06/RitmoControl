@@ -4,30 +4,30 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-class ActivityNameValidationTest {
+class NameValidationTest {
 
     @Test
     fun `un nombre vacio es invalido`() {
-        assertNull(ActivityNameValidator.normalize(""))
+        assertNull(NameValidator.normalize(""))
     }
 
     @Test
     fun `un nombre con solo espacios es invalido`() {
-        assertNull(ActivityNameValidator.normalize("   "))
+        assertNull(NameValidator.normalize("   "))
     }
 
     @Test
     fun `un nombre con tabulaciones y saltos de linea es invalido`() {
-        assertNull(ActivityNameValidator.normalize("\t\n "))
+        assertNull(NameValidator.normalize("\t\n "))
     }
 
     @Test
     fun `un nombre valido se devuelve recortado`() {
-        assertEquals("Correr", ActivityNameValidator.normalize("  Correr  "))
+        assertEquals("Correr", NameValidator.normalize("  Correr  "))
     }
 
     @Test
     fun `un nombre sin espacios se conserva igual`() {
-        assertEquals("Leer", ActivityNameValidator.normalize("Leer"))
+        assertEquals("Leer", NameValidator.normalize("Leer"))
     }
 }
