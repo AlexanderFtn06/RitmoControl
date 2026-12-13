@@ -18,6 +18,7 @@
 
     <string name="nav_timer">Cronómetro</string>
     <string name="nav_history">Historial</string>
+    <string name="nav_summary">Resumen</string>
     <string name="nav_activities">Actividades</string>
     <string name="timer_title">Cronómetro</string>
     <string name="timer_start">Iniciar</string>
@@ -44,6 +45,21 @@
     <string name="history_editor_invalid_range">El fin debe ser posterior al inicio.</string>
     <string name="history_editor_overlap">El registro se solapa con otro existente.</string>
     <string name="history_editor_activity_required">Selecciona una actividad.</string>
+
+    <string name="summary_title">Resumen</string>
+    <string name="summary_current_week">Esta semana</string>
+    <string name="summary_previous_week">Semana anterior</string>
+    <string name="summary_next_week">Semana siguiente</string>
+    <string name="summary_back_to_current_week">Volver a esta semana</string>
+    <string name="summary_week_range">%1$s – %2$s</string>
+    <string name="summary_total_label">Total de la semana</string>
+    <string name="summary_empty">No hay tiempo registrado en la semana seleccionada.</string>
+    <string name="summary_percentage">%1$d %%</string>
+
+    <plurals name="summary_entry_count">
+        <item quantity="one">%1$d registro</item>
+        <item quantity="other">%1$d registros</item>
+    </plurals>
 
     <string name="action_save">Guardar</string>
     <string name="action_cancel">Cancelar</string>
