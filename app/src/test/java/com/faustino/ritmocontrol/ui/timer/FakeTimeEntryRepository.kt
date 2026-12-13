@@ -2,6 +2,9 @@ package com.faustino.ritmocontrol.ui.timer
 
 import com.faustino.ritmocontrol.domain.TimeEntry
 import com.faustino.ritmocontrol.domain.TimeEntryRepository
+import com.faustino.ritmocontrol.domain.TimeEntrySaveResult
+import com.faustino.ritmocontrol.domain.TimeEntryValidationError
+import com.faustino.ritmocontrol.domain.TimeEntryValidator
 import java.time.Instant
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
@@ -17,8 +20,19 @@ class FakeTimeEntryRepository : TimeEntryRepository {
     fun entriesFor(activityId: UUID): List<TimeEntry> =
         entries.value.filter { it.activityId == activityId }
 
+    fun allEntries(): List<TimeEntry> = entries.value
+
+    fun setEntries(value: List<TimeEntry>) {
+        entries.value = value
+    }
+
     override fun observeActive(): Flow<TimeEntry?> =
         entries.map { list -> list.firstOrNull { it.endTime == null } }
+
+    override fun observeCompleted(): Flow<List<TimeEntry>> =
+        entries.map { list ->
+            list.filter { it.endTime != null }.sortedByDescending { it.startTime }
+        }
 
     override fun observeOverlapping(start: Instant, end: Instant): Flow<List<TimeEntry>> =
         entries.map { list ->
@@ -55,5 +69,56 @@ class FakeTimeEntryRepository : TimeEntryRepository {
             if (entry.id == active.id) stopped else entry
         }
         return stopped
+    }
+
+    override suspend fun create(
+        activityId: UUID,
+        start: Instant,
+        end: Instant
+    ): TimeEntrySaveResult {
+        val error = TimeEntryValidator.validate(start, end, entries.value)
+        if (error != null) return TimeEntrySaveResult.Failure(error)
+
+        val entry = TimeEntry(
+            id = UUID.randomUUID(),
+            activityId = activityId,
+            startTime = start,
+            endTime = end
+        )
+        entries.value = entries.value + entry
+        return TimeEntrySaveResult.Success(entry)
+    }
+
+    override suspend fun update(
+        id: UUID,
+        activityId: UUID,
+        start: Instant,
+        end: Instant
+    ): TimeEntrySaveResult {
+        val error = TimeEntryValidator.validate(
+            start = start,
+            end = end,
+            entries = entries.value,
+            excludeId = id
+        )
+        if (error != null) return TimeEntrySaveResult.Failure(error)
+
+        val index = entries.value.indexOfFirst { it.id == id }
+        if (index == -1) {
+            return TimeEntrySaveResult.Failure(TimeEntryValidationError.INVALID_RANGE)
+        }
+
+        val entry = TimeEntry(
+            id = id,
+            activityId = activityId,
+            startTime = start,
+            endTime = end
+        )
+        entries.value = entries.value.toMutableList().also { it[index] = entry }
+        return TimeEntrySaveResult.Success(entry)
+    }
+
+    override suspend fun delete(id: UUID) {
+        entries.value = entries.value.filterNot { it.id == id }
     }
 }

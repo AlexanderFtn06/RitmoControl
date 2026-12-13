@@ -7,6 +7,9 @@ import com.faustino.ritmocontrol.data.local.RitmoControlDatabase
 import com.faustino.ritmocontrol.data.local.TimeEntryDao
 import com.faustino.ritmocontrol.data.local.TrackedActivityDao
 import com.faustino.ritmocontrol.data.local.TrackedActivityEntity
+import com.faustino.ritmocontrol.domain.TimeEntry
+import com.faustino.ritmocontrol.domain.TimeEntrySaveResult
+import com.faustino.ritmocontrol.domain.TimeEntryValidationError
 import java.time.Instant
 import java.util.UUID
 import kotlinx.coroutines.flow.first
@@ -15,6 +18,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -143,6 +147,182 @@ class TimeEntryRepositoryImplTest {
         assertEquals(listOf(first.id, second.id), overlapping.map { it.id })
     }
 
+    @Test
+    fun `observeCompleted devuelve solo cerrados del mas reciente al mas antiguo`() = runBlocking {
+        val earlier = success(repository.create(activityA.id, t0, t0.plusSeconds(3600)))
+        val later = success(
+            repository.create(activityB.id, t0.plusSeconds(7200), t0.plusSeconds(10800))
+        )
+        repository.start(activityA.id, t0.plusSeconds(14400))
+
+        val completed = repository.observeCompleted().first()
+
+        assertEquals(listOf(later.id, earlier.id), completed.map { it.id })
+    }
+
+    @Test
+    fun `create guarda un registro cerrado`() = runBlocking {
+        val entry = success(
+            repository.create(activityA.id, t0, t0.plusSeconds(3600))
+        )
+
+        assertEquals(activityA.id, entry.activityId)
+        assertEquals(t0, entry.startTime)
+        assertEquals(t0.plusSeconds(3600), entry.endTime)
+
+        val stored = timeEntryDao.getById(entry.id)
+        assertNotNull(stored)
+        assertEquals(entry.activityId, stored?.activityId)
+        assertEquals(entry.startTime, stored?.startTime)
+        assertEquals(entry.endTime, stored?.endTime)
+    }
+
+    @Test
+    fun `create rechaza un rango invalido`() = runBlocking {
+        val result = repository.create(
+            activityId = activityA.id,
+            start = t0.plusSeconds(3600),
+            end = t0
+        )
+
+        assertEquals(TimeEntryValidationError.INVALID_RANGE, failure(result))
+        assertTrue(repository.observeCompleted().first().isEmpty())
+    }
+
+    @Test
+    fun `create rechaza el solapamiento con un registro cerrado`() = runBlocking {
+        success(repository.create(activityA.id, t0, t0.plusSeconds(3600)))
+
+        val result = repository.create(
+            activityId = activityB.id,
+            start = t0.plusSeconds(1800),
+            end = t0.plusSeconds(5400)
+        )
+
+        assertEquals(TimeEntryValidationError.OVERLAP, failure(result))
+        assertEquals(1, repository.observeCompleted().first().size)
+    }
+
+    @Test
+    fun `create rechaza el solapamiento con la sesion activa`() = runBlocking {
+        repository.start(activityA.id, t0)
+
+        val result = repository.create(
+            activityId = activityB.id,
+            start = t0.plusSeconds(1800),
+            end = t0.plusSeconds(5400)
+        )
+
+        assertEquals(TimeEntryValidationError.OVERLAP, failure(result))
+    }
+
+    @Test
+    fun `create permite un registro anterior a la sesion activa`() = runBlocking {
+        repository.start(activityA.id, t0)
+
+        val result = repository.create(
+            activityId = activityB.id,
+            start = t0.minusSeconds(7200),
+            end = t0.minusSeconds(3600)
+        )
+
+        assertTrue(result is TimeEntrySaveResult.Success)
+        assertEquals(1, repository.observeCompleted().first().size)
+        assertNotNull(timeEntryDao.getActive())
+    }
+
+    @Test
+    fun `update cambia actividad y horas`() = runBlocking {
+        val entry = success(
+            repository.create(activityA.id, t0, t0.plusSeconds(3600))
+        )
+        val newStart = t0.plusSeconds(7200)
+        val newEnd = newStart.plusSeconds(1800)
+
+        val updated = success(
+            repository.update(entry.id, activityB.id, newStart, newEnd)
+        )
+
+        assertEquals(entry.id, updated.id)
+        assertEquals(activityB.id, updated.activityId)
+        assertEquals(newStart, updated.startTime)
+        assertEquals(newEnd, updated.endTime)
+
+        val stored = timeEntryDao.getById(entry.id)
+        assertEquals(activityB.id, stored?.activityId)
+        assertEquals(newStart, stored?.startTime)
+        assertEquals(newEnd, stored?.endTime)
+    }
+
+    @Test
+    fun `update excluye el propio registro al comprobar solapamiento`() = runBlocking {
+        val entry = success(
+            repository.create(activityA.id, t0, t0.plusSeconds(3600))
+        )
+
+        val result = repository.update(
+            id = entry.id,
+            activityId = activityA.id,
+            start = t0.plusSeconds(600),
+            end = t0.plusSeconds(1200)
+        )
+
+        assertTrue(result is TimeEntrySaveResult.Success)
+    }
+
+    @Test
+    fun `update rechaza el solapamiento con otro registro`() = runBlocking {
+        val first = success(
+            repository.create(activityA.id, t0, t0.plusSeconds(3600))
+        )
+        success(
+            repository.create(
+                activityB.id,
+                t0.plusSeconds(7200),
+                t0.plusSeconds(10800)
+            )
+        )
+
+        val result = repository.update(
+            id = first.id,
+            activityId = activityA.id,
+            start = t0.plusSeconds(9000),
+            end = t0.plusSeconds(12600)
+        )
+
+        assertEquals(TimeEntryValidationError.OVERLAP, failure(result))
+        val stored = timeEntryDao.getById(first.id)
+        assertEquals(t0, stored?.startTime)
+        assertEquals(t0.plusSeconds(3600), stored?.endTime)
+    }
+
+    @Test
+    fun `update rechaza un rango invalido`() = runBlocking {
+        val entry = success(
+            repository.create(activityA.id, t0, t0.plusSeconds(3600))
+        )
+
+        val result = repository.update(
+            id = entry.id,
+            activityId = activityA.id,
+            start = t0.plusSeconds(3600),
+            end = t0
+        )
+
+        assertEquals(TimeEntryValidationError.INVALID_RANGE, failure(result))
+    }
+
+    @Test
+    fun `delete elimina el registro`() = runBlocking {
+        val entry = success(
+            repository.create(activityA.id, t0, t0.plusSeconds(3600))
+        )
+
+        repository.delete(entry.id)
+
+        assertNull(timeEntryDao.getById(entry.id))
+    }
+
     private fun countActiveEntries(): Int =
         database.query(
             "SELECT COUNT(*) FROM time_entries WHERE endTime IS NULL",
@@ -151,4 +331,14 @@ class TimeEntryRepositoryImplTest {
             cursor.moveToFirst()
             cursor.getInt(0)
         }
+
+    private fun success(result: TimeEntrySaveResult): TimeEntry {
+        assertTrue(result is TimeEntrySaveResult.Success)
+        return (result as TimeEntrySaveResult.Success).entry
+    }
+
+    private fun failure(result: TimeEntrySaveResult): TimeEntryValidationError {
+        assertTrue(result is TimeEntrySaveResult.Failure)
+        return (result as TimeEntrySaveResult.Failure).error
+    }
 }
