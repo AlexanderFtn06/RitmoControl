@@ -33,11 +33,16 @@ class FakeTrackedActivityRepository : TrackedActivityRepository {
     override suspend fun getById(id: UUID): TrackedActivity? =
         activities.value.firstOrNull { it.id == id }
 
-    override suspend fun create(name: String, color: Long): TrackedActivity {
+    override suspend fun create(
+        name: String,
+        color: Long,
+        categoryId: UUID?
+    ): TrackedActivity {
         val activity = TrackedActivity(
             id = UUID.randomUUID(),
             name = name,
-            color = color
+            color = color,
+            categoryId = categoryId
         )
         created += activity
         activities.value = activities.value + activity

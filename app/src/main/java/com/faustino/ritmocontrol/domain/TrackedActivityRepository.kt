@@ -11,7 +11,11 @@ interface TrackedActivityRepository {
 
     suspend fun getById(id: UUID): TrackedActivity?
 
-    suspend fun create(name: String, color: Long): TrackedActivity
+    suspend fun create(
+        name: String,
+        color: Long,
+        categoryId: UUID? = null
+    ): TrackedActivity
 
     suspend fun update(activity: TrackedActivity)
 

@@ -24,11 +24,16 @@ class TrackedActivityRepositoryImpl @Inject constructor(
     override suspend fun getById(id: UUID): TrackedActivity? =
         dao.getById(id)?.toDomain()
 
-    override suspend fun create(name: String, color: Long): TrackedActivity {
+    override suspend fun create(
+        name: String,
+        color: Long,
+        categoryId: UUID?
+    ): TrackedActivity {
         val entity = TrackedActivityEntity(
             id = UUID.randomUUID(),
             name = name,
-            color = color
+            color = color,
+            categoryId = categoryId
         )
         dao.insert(entity)
         return entity.toDomain()
