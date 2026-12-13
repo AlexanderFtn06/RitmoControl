@@ -134,6 +134,66 @@ class TimeEntryRepositoryImplTest {
     }
 
     @Test
+    fun `start trunca el inicio a segundos`() = runBlocking {
+        val entry = repository.start(activityA.id, t0.plusMillis(900))
+
+        assertEquals(t0, entry.startTime)
+        assertEquals(t0, timeEntryDao.getById(entry.id)?.startTime)
+    }
+
+    @Test
+    fun `stop trunca el fin a segundos`() = runBlocking {
+        val started = repository.start(activityA.id, t0.plusMillis(400))
+        val stopped = repository.stop(t0.plusSeconds(5).plusMillis(900))
+
+        assertEquals(t0, started.startTime)
+        assertEquals(t0.plusSeconds(5), stopped?.endTime)
+        assertEquals(t0.plusSeconds(5), timeEntryDao.getById(started.id)?.endTime)
+    }
+
+    @Test
+    fun `start con otra actividad trunca el fin de la anterior`() = runBlocking {
+        val first = repository.start(activityA.id, t0.plusMillis(400))
+
+        repository.start(activityB.id, t0.plusSeconds(5).plusMillis(900))
+
+        assertEquals(t0.plusSeconds(5), timeEntryDao.getById(first.id)?.endTime)
+    }
+
+    @Test
+    fun `create trunca inicio y fin a segundos`() = runBlocking {
+        val entry = success(
+            repository.create(
+                activityId = activityA.id,
+                start = t0.plusMillis(900),
+                end = t0.plusSeconds(5).plusMillis(700)
+            )
+        )
+
+        assertEquals(t0, entry.startTime)
+        assertEquals(t0.plusSeconds(5), entry.endTime)
+    }
+
+    @Test
+    fun `update trunca inicio y fin a segundos`() = runBlocking {
+        val entry = success(
+            repository.create(activityA.id, t0, t0.plusSeconds(5))
+        )
+
+        val updated = success(
+            repository.update(
+                id = entry.id,
+                activityId = activityA.id,
+                start = t0.plusSeconds(10).plusMillis(900),
+                end = t0.plusSeconds(15).plusMillis(700)
+            )
+        )
+
+        assertEquals(t0.plusSeconds(10), updated.startTime)
+        assertEquals(t0.plusSeconds(15), updated.endTime)
+    }
+
+    @Test
     fun `observeOverlapping devuelve las entradas que cruzan el rango`() = runBlocking {
         val first = repository.start(activityA.id, t0)
         val t1 = t0.plusSeconds(60)

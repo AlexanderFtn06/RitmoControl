@@ -6,6 +6,7 @@ import com.faustino.ritmocontrol.domain.TimeEntrySaveResult
 import com.faustino.ritmocontrol.domain.TimeEntryValidationError
 import com.faustino.ritmocontrol.domain.TimeEntryValidator
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,12 +46,13 @@ class FakeTimeEntryRepository : TimeEntryRepository {
         entries.value.firstOrNull { it.id == id }
 
     override suspend fun start(activityId: UUID, at: Instant): TimeEntry {
+        val start = at.toWholeSeconds()
         val active = activeEntry()
         if (active?.activityId == activityId) return active
 
         val closed = entries.value.map { entry ->
             if (entry.endTime == null) {
-                entry.copy(endTime = maxOf(at, entry.startTime))
+                entry.copy(endTime = maxOf(start, entry.startTime))
             } else {
                 entry
             }
@@ -58,7 +60,7 @@ class FakeTimeEntryRepository : TimeEntryRepository {
         val newEntry = TimeEntry(
             id = UUID.randomUUID(),
             activityId = activityId,
-            startTime = at,
+            startTime = start,
             endTime = null
         )
         entries.value = closed + newEntry
@@ -66,8 +68,9 @@ class FakeTimeEntryRepository : TimeEntryRepository {
     }
 
     override suspend fun stop(at: Instant): TimeEntry? {
+        val end = at.toWholeSeconds()
         val active = activeEntry() ?: return null
-        val stopped = active.copy(endTime = maxOf(at, active.startTime))
+        val stopped = active.copy(endTime = maxOf(end, active.startTime))
         entries.value = entries.value.map { entry ->
             if (entry.id == active.id) stopped else entry
         }
@@ -79,14 +82,16 @@ class FakeTimeEntryRepository : TimeEntryRepository {
         start: Instant,
         end: Instant
     ): TimeEntrySaveResult {
-        val error = TimeEntryValidator.validate(start, end, entries.value)
+        val startAt = start.toWholeSeconds()
+        val endAt = end.toWholeSeconds()
+        val error = TimeEntryValidator.validate(startAt, endAt, entries.value)
         if (error != null) return TimeEntrySaveResult.Failure(error)
 
         val entry = TimeEntry(
             id = UUID.randomUUID(),
             activityId = activityId,
-            startTime = start,
-            endTime = end
+            startTime = startAt,
+            endTime = endAt
         )
         entries.value = entries.value + entry
         return TimeEntrySaveResult.Success(entry)
@@ -98,9 +103,11 @@ class FakeTimeEntryRepository : TimeEntryRepository {
         start: Instant,
         end: Instant
     ): TimeEntrySaveResult {
+        val startAt = start.toWholeSeconds()
+        val endAt = end.toWholeSeconds()
         val error = TimeEntryValidator.validate(
-            start = start,
-            end = end,
+            start = startAt,
+            end = endAt,
             entries = entries.value,
             excludeId = id
         )
@@ -114,8 +121,8 @@ class FakeTimeEntryRepository : TimeEntryRepository {
         val entry = TimeEntry(
             id = id,
             activityId = activityId,
-            startTime = start,
-            endTime = end
+            startTime = startAt,
+            endTime = endAt
         )
         entries.value = entries.value.toMutableList().also { it[index] = entry }
         return TimeEntrySaveResult.Success(entry)
@@ -124,4 +131,7 @@ class FakeTimeEntryRepository : TimeEntryRepository {
     override suspend fun delete(id: UUID) {
         entries.value = entries.value.filterNot { it.id == id }
     }
+
+    private fun Instant.toWholeSeconds(): Instant =
+        truncatedTo(ChronoUnit.SECONDS)
 }

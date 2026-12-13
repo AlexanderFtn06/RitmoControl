@@ -3,8 +3,10 @@ package com.faustino.ritmocontrol.ui.timer
 import com.faustino.ritmocontrol.domain.TimeEntry
 import com.faustino.ritmocontrol.domain.TrackedActivity
 import com.faustino.ritmocontrol.ui.activities.FakeTrackedActivityRepository
+import com.faustino.ritmocontrol.ui.history.HistoryViewModel
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.UUID
@@ -216,6 +218,90 @@ class TimerViewModelTest {
         val item = secondViewModel.uiState.value.activities.single { it.id == activityA.id }
         assertTrue(item.isActive)
         assertEquals(42L, item.elapsedSeconds)
+    }
+
+    @Test
+    fun `el total de hoy coincide con el acumulado y la sesion en curso en cada tick`() = runTest {
+        val clock = FakeClock(Instant.parse("2026-01-01T10:00:00.400Z"))
+        val timeRepository = FakeTimeEntryRepository()
+        val activityRepository = FakeTrackedActivityRepository()
+        activityRepository.setActivities(listOf(activityA))
+        val viewModel = createViewModel(timeRepository, activityRepository, clock)
+        runCurrent()
+
+        viewModel.onEvent(TimerEvent.StartClicked(activityA.id))
+        runCurrent()
+        clock.advanceBy(Duration.ofMillis(5_600))
+        advanceTimeBy(1_000)
+        runCurrent()
+
+        viewModel.onEvent(TimerEvent.StopClicked)
+        runCurrent()
+        val accumulated = viewModel.uiState.value.activities
+            .single { it.id == activityA.id }
+            .todaySeconds
+
+        viewModel.onEvent(TimerEvent.StartClicked(activityA.id))
+        runCurrent()
+
+        repeat(3) { index ->
+            clock.advanceBy(Duration.ofMillis(1_600))
+            advanceTimeBy(1_000)
+            runCurrent()
+
+            val item = viewModel.uiState.value.activities.single { it.id == activityA.id }
+            assertEquals(
+                "tick ${index + 1}",
+                accumulated + item.elapsedSeconds,
+                item.todaySeconds
+            )
+        }
+    }
+
+    @Test
+    fun `el total del historial coincide con el hoy`() = runTest {
+        val clock = FakeClock(Instant.parse("2026-01-01T10:00:00.400Z"))
+        val timeRepository = FakeTimeEntryRepository()
+        val activityRepository = FakeTrackedActivityRepository()
+        activityRepository.setActivities(listOf(activityA))
+        val timerViewModel = createViewModel(timeRepository, activityRepository, clock)
+        runCurrent()
+
+        timerViewModel.onEvent(TimerEvent.StartClicked(activityA.id))
+        runCurrent()
+        clock.advanceBy(Duration.ofMillis(5_600))
+        advanceTimeBy(1_000)
+        runCurrent()
+        timerViewModel.onEvent(TimerEvent.StopClicked)
+        runCurrent()
+
+        timerViewModel.onEvent(TimerEvent.StartClicked(activityA.id))
+        runCurrent()
+        clock.advanceBy(Duration.ofMillis(3_600))
+        advanceTimeBy(1_000)
+        runCurrent()
+        timerViewModel.onEvent(TimerEvent.StopClicked)
+        runCurrent()
+
+        val historyViewModel = HistoryViewModel(
+            timeRepository,
+            activityRepository,
+            clock,
+            ZoneOffset.UTC
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            historyViewModel.uiState.collect {}
+        }
+        runCurrent()
+
+        val timerToday = timerViewModel.uiState.value.activities
+            .single { it.id == activityA.id }
+            .todaySeconds
+        val historyToday = historyViewModel.uiState.value.days
+            .single { it.date == LocalDate.of(2026, 1, 1) }
+            .totalSeconds
+
+        assertEquals(historyToday, timerToday)
     }
 
     @Test

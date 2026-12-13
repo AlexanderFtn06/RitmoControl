@@ -11,6 +11,7 @@ import com.faustino.ritmocontrol.domain.TimeEntrySaveResult
 import com.faustino.ritmocontrol.domain.TimeEntryValidationError
 import com.faustino.ritmocontrol.domain.TimeEntryValidator
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -37,15 +38,16 @@ class TimeEntryRepositoryImpl @Inject constructor(
 
     override suspend fun start(activityId: UUID, at: Instant): TimeEntry =
         database.withTransaction {
+            val start = at.toWholeSeconds()
             val active = dao.getActive()
             if (active?.activityId == activityId) {
                 active.toDomain()
             } else {
-                dao.finishActive(at)
+                dao.finishActive(start)
                 val entry = TimeEntry(
                     id = UUID.randomUUID(),
                     activityId = activityId,
-                    startTime = at,
+                    startTime = start,
                     endTime = null
                 )
                 dao.insert(entry.toEntity())
@@ -55,9 +57,10 @@ class TimeEntryRepositoryImpl @Inject constructor(
 
     override suspend fun stop(at: Instant): TimeEntry? =
         database.withTransaction {
+            val end = at.toWholeSeconds()
             val active = dao.getActive() ?: return@withTransaction null
-            dao.finishActive(at)
-            active.copy(endTime = maxOf(at, active.startTime)).toDomain()
+            dao.finishActive(end)
+            active.copy(endTime = maxOf(end, active.startTime)).toDomain()
         }
 
     override suspend fun create(
@@ -66,14 +69,16 @@ class TimeEntryRepositoryImpl @Inject constructor(
         end: Instant
     ): TimeEntrySaveResult =
         database.withTransaction {
-            if (!end.isAfter(start)) {
+            val startAt = start.toWholeSeconds()
+            val endAt = end.toWholeSeconds()
+            if (!endAt.isAfter(startAt)) {
                 return@withTransaction TimeEntrySaveResult.Failure(
                     TimeEntryValidationError.INVALID_RANGE
                 )
             }
 
-            val overlapping = dao.getOverlapping(start, end).map { it.toDomain() }
-            val error = TimeEntryValidator.validate(start, end, overlapping)
+            val overlapping = dao.getOverlapping(startAt, endAt).map { it.toDomain() }
+            val error = TimeEntryValidator.validate(startAt, endAt, overlapping)
             if (error != null) {
                 return@withTransaction TimeEntrySaveResult.Failure(error)
             }
@@ -81,8 +86,8 @@ class TimeEntryRepositoryImpl @Inject constructor(
             val entry = TimeEntry(
                 id = UUID.randomUUID(),
                 activityId = activityId,
-                startTime = start,
-                endTime = end
+                startTime = startAt,
+                endTime = endAt
             )
             dao.insert(entry.toEntity())
             TimeEntrySaveResult.Success(entry)
@@ -95,16 +100,18 @@ class TimeEntryRepositoryImpl @Inject constructor(
         end: Instant
     ): TimeEntrySaveResult =
         database.withTransaction {
-            if (!end.isAfter(start)) {
+            val startAt = start.toWholeSeconds()
+            val endAt = end.toWholeSeconds()
+            if (!endAt.isAfter(startAt)) {
                 return@withTransaction TimeEntrySaveResult.Failure(
                     TimeEntryValidationError.INVALID_RANGE
                 )
             }
 
-            val overlapping = dao.getOverlapping(start, end).map { it.toDomain() }
+            val overlapping = dao.getOverlapping(startAt, endAt).map { it.toDomain() }
             val error = TimeEntryValidator.validate(
-                start = start,
-                end = end,
+                start = startAt,
+                end = endAt,
                 entries = overlapping,
                 excludeId = id
             )
@@ -115,8 +122,8 @@ class TimeEntryRepositoryImpl @Inject constructor(
             val entry = TimeEntry(
                 id = id,
                 activityId = activityId,
-                startTime = start,
-                endTime = end
+                startTime = startAt,
+                endTime = endAt
             )
             dao.update(entry.toEntity())
             TimeEntrySaveResult.Success(entry)
@@ -125,4 +132,7 @@ class TimeEntryRepositoryImpl @Inject constructor(
     override suspend fun delete(id: UUID) {
         dao.deleteById(id)
     }
+
+    private fun Instant.toWholeSeconds(): Instant =
+        truncatedTo(ChronoUnit.SECONDS)
 }
