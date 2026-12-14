@@ -1,8 +1,10 @@
 package com.faustino.ritmocontrol.ui.summary
 
+import com.faustino.ritmocontrol.domain.Category
 import com.faustino.ritmocontrol.domain.TimeEntry
 import com.faustino.ritmocontrol.domain.TrackedActivity
 import com.faustino.ritmocontrol.ui.activities.FakeTrackedActivityRepository
+import com.faustino.ritmocontrol.ui.categories.FakeCategoryRepository
 import com.faustino.ritmocontrol.ui.timer.FakeClock
 import com.faustino.ritmocontrol.ui.timer.FakeTimeEntryRepository
 import java.time.Clock
@@ -26,6 +28,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -67,6 +70,7 @@ class SummaryViewModelTest {
         val viewModel = SummaryViewModel(
             FakeTimeEntryRepository(),
             FakeTrackedActivityRepository(),
+            FakeCategoryRepository(),
             clock,
             ZoneOffset.UTC
         )
@@ -294,15 +298,149 @@ class SummaryViewModelTest {
         assertTrue(state.activities.isEmpty())
     }
 
+    @Test
+    fun `cambia el modo de vista con ViewModeChanged`() = runTest {
+        val clock = FakeClock(Instant.parse("2026-01-08T12:00:00Z"))
+        val timeRepository = FakeTimeEntryRepository()
+        val activityRepository = FakeTrackedActivityRepository()
+        activityRepository.setActivities(listOf(activityA))
+        val viewModel = createViewModel(timeRepository, activityRepository, clock)
+        runCurrent()
+
+        assertEquals(SummaryViewMode.BY_ACTIVITY, viewModel.uiState.value.viewMode)
+
+        viewModel.onEvent(SummaryEvent.ViewModeChanged(SummaryViewMode.BY_CATEGORY))
+        runCurrent()
+        assertEquals(SummaryViewMode.BY_CATEGORY, viewModel.uiState.value.viewMode)
+
+        viewModel.onEvent(SummaryEvent.ViewModeChanged(SummaryViewMode.BY_ACTIVITY))
+        runCurrent()
+        assertEquals(SummaryViewMode.BY_ACTIVITY, viewModel.uiState.value.viewMode)
+    }
+
+    @Test
+    fun `calcula filas por categoria incluyendo Sin categoria y archivadas`() = runTest {
+        val clock = FakeClock(Instant.parse("2026-01-08T12:00:00Z"))
+        val timeRepository = FakeTimeEntryRepository()
+        val activityRepository = FakeTrackedActivityRepository()
+        val categoryRepository = FakeCategoryRepository()
+
+        val deporte = Category(
+            id = UUID.fromString("00000000-0000-0000-0000-0000000000c1"),
+            name = "Deporte",
+            color = 0xFF00FF00,
+            isArchived = false
+        )
+        val estudio = Category(
+            id = UUID.fromString("00000000-0000-0000-0000-0000000000c2"),
+            name = "Estudio",
+            color = 0xFF0000FF,
+            isArchived = true
+        )
+        categoryRepository.setCategories(listOf(deporte, estudio))
+
+        val correr = activityA.copy(categoryId = deporte.id)
+        val leer = activityB.copy(categoryId = estudio.id)
+        val estudiar = activityC.copy(categoryId = null)
+
+        activityRepository.setActivities(listOf(correr, leer, estudiar))
+        timeRepository.setEntries(
+            listOf(
+                entry(correr, "2026-01-05T10:00:00Z", "2026-01-05T12:00:00Z"), // 2 h
+                entry(leer, "2026-01-06T13:00:00Z", "2026-01-06T14:00:00Z"), // 1 h
+                entry(estudiar, "2026-01-07T15:00:00Z", "2026-01-07T15:30:00Z") // 30 min
+            )
+        )
+
+        val viewModel = createViewModel(
+            timeRepository,
+            activityRepository,
+            clock,
+            categoryRepository = categoryRepository
+        )
+        runCurrent()
+
+        val rows = viewModel.uiState.value.categoryRows
+        assertEquals(3, rows.size)
+
+        val deporteRow = rows.single { it.categoryId == deporte.id }
+        assertEquals("Deporte", deporteRow.name)
+        assertEquals(7_200L, deporteRow.totalSeconds)
+        assertEquals(1, deporteRow.entryCount)
+        assertEquals(57, deporteRow.percentage)
+        assertFalse(deporteRow.isArchived)
+
+        val estudioRow = rows.single { it.categoryId == estudio.id }
+        assertEquals("Estudio", estudioRow.name)
+        assertEquals(3_600L, estudioRow.totalSeconds)
+        assertTrue(estudioRow.isArchived)
+
+        val sinCategoria = rows.single { it.categoryId == null }
+        assertNull(sinCategoria.name)
+        assertEquals(1_800L, sinCategoria.totalSeconds)
+        assertFalse(sinCategoria.isArchived)
+
+        // Orden por duración descendente: Deporte, Estudio, Sin categoría.
+        assertEquals(listOf(deporte.id, estudio.id, null), rows.map { it.categoryId })
+    }
+
+    @Test
+    fun `el total semanal es el mismo en ambos modos`() = runTest {
+        val clock = FakeClock(Instant.parse("2026-01-08T12:00:00Z"))
+        val timeRepository = FakeTimeEntryRepository()
+        val activityRepository = FakeTrackedActivityRepository()
+        val categoryRepository = FakeCategoryRepository()
+
+        val deporte = Category(
+            id = UUID.fromString("00000000-0000-0000-0000-0000000000c1"),
+            name = "Deporte",
+            color = 0xFF00FF00
+        )
+        categoryRepository.setCategories(listOf(deporte))
+
+        val correr = activityA.copy(categoryId = deporte.id)
+        val estudiar = activityC.copy(categoryId = null)
+        activityRepository.setActivities(listOf(correr, estudiar))
+        timeRepository.setEntries(
+            listOf(
+                entry(correr, "2026-01-05T10:00:00Z", "2026-01-05T12:00:00Z"),
+                entry(estudiar, "2026-01-07T15:00:00Z", "2026-01-07T15:30:00Z")
+            )
+        )
+
+        val viewModel = createViewModel(
+            timeRepository,
+            activityRepository,
+            clock,
+            categoryRepository = categoryRepository
+        )
+        runCurrent()
+
+        assertEquals(SummaryViewMode.BY_ACTIVITY, viewModel.uiState.value.viewMode)
+        val totalByActivity = viewModel.uiState.value.totalSeconds
+        assertEquals(9_000L, totalByActivity)
+
+        viewModel.onEvent(SummaryEvent.ViewModeChanged(SummaryViewMode.BY_CATEGORY))
+        runCurrent()
+
+        val state = viewModel.uiState.value
+        assertEquals(SummaryViewMode.BY_CATEGORY, state.viewMode)
+        assertEquals(totalByActivity, state.totalSeconds)
+        // La suma de las filas por categoría también es el total semanal.
+        assertEquals(totalByActivity, state.categoryRows.sumOf { it.totalSeconds })
+    }
+
     private fun TestScope.createViewModel(
         timeRepository: FakeTimeEntryRepository,
         activityRepository: FakeTrackedActivityRepository,
         clock: Clock,
-        zoneId: ZoneId = ZoneOffset.UTC
+        zoneId: ZoneId = ZoneOffset.UTC,
+        categoryRepository: FakeCategoryRepository = FakeCategoryRepository()
     ): SummaryViewModel {
         val viewModel = SummaryViewModel(
             timeRepository,
             activityRepository,
+            categoryRepository,
             clock,
             zoneId
         )

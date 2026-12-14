@@ -2,6 +2,7 @@ package com.faustino.ritmocontrol.ui.summary
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.faustino.ritmocontrol.domain.CategoryRepository
 import com.faustino.ritmocontrol.domain.TimeEntryRepository
 import com.faustino.ritmocontrol.domain.TrackedActivityRepository
 import com.faustino.ritmocontrol.domain.WeeklySummaryCalculator
@@ -28,12 +29,14 @@ import kotlinx.coroutines.flow.update
 class SummaryViewModel @Inject constructor(
     private val timeEntryRepository: TimeEntryRepository,
     trackedActivityRepository: TrackedActivityRepository,
+    private val categoryRepository: CategoryRepository,
     private val clock: Clock,
     private val zoneId: ZoneId
 ) : ViewModel() {
 
     private val initialWeekStart = currentWeekStart()
     private val selectedWeekStart = MutableStateFlow(initialWeekStart)
+    private val viewMode = MutableStateFlow(SummaryViewMode.BY_ACTIVITY)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<SummaryUiState> = combine(
@@ -53,8 +56,10 @@ class SummaryViewModel @Inject constructor(
         combine(
             timeEntryRepository.observeOverlapping(range.start, range.end),
             trackedActivityRepository.observeAll(),
-            nowFlow
-        ) { entries, activities, now ->
+            categoryRepository.observeAll(),
+            nowFlow,
+            viewMode
+        ) { entries, activities, categories, now, mode ->
             val summary = WeeklySummaryCalculator.summarize(
                 entries = entries,
                 activities = activities,
@@ -63,6 +68,20 @@ class SummaryViewModel @Inject constructor(
                 now = now
             )
             val currentWeekStart = currentWeekStart(now)
+            val categoriesById = categories.associateBy { it.id }
+            val categoryRows = WeeklySummaryCalculator
+                .groupByCategory(summary, categoriesById)
+                .map { categoryTotal ->
+                    SummaryCategoryUi(
+                        categoryId = categoryTotal.category?.id,
+                        name = categoryTotal.category?.name,
+                        color = categoryTotal.category?.color,
+                        totalSeconds = categoryTotal.totalSeconds.coerceAtLeast(0),
+                        entryCount = categoryTotal.entryCount,
+                        percentage = categoryTotal.percentage,
+                        isArchived = categoryTotal.category?.isArchived ?: false
+                    )
+                }
 
             SummaryUiState(
                 weekStart = summary.weekStart,
@@ -79,6 +98,8 @@ class SummaryViewModel @Inject constructor(
                         isArchived = item.activity.isArchived
                     )
                 },
+                categoryRows = categoryRows,
+                viewMode = mode,
                 canGoNext = weekStart.isBefore(currentWeekStart),
                 isCurrentWeek = weekStart == currentWeekStart,
                 isLoading = false
@@ -113,6 +134,10 @@ class SummaryViewModel @Inject constructor(
 
             SummaryEvent.CurrentWeek -> {
                 selectedWeekStart.value = currentWeekStart()
+            }
+
+            is SummaryEvent.ViewModeChanged -> {
+                viewMode.value = event.mode
             }
         }
     }

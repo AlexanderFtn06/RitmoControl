@@ -7,4 +7,6 @@ sealed interface SummaryEvent {
     data object NextWeek : SummaryEvent
 
     data object CurrentWeek : SummaryEvent
+
+    data class ViewModeChanged(val mode: SummaryViewMode) : SummaryEvent
 }
