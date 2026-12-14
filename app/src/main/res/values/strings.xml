@@ -70,6 +70,8 @@
     <string name="summary_total_label">Total de la semana</string>
     <string name="summary_empty">No hay tiempo registrado en la semana seleccionada.</string>
     <string name="summary_percentage">%1$d %%</string>
+    <string name="summary_view_by_activity">Por actividad</string>
+    <string name="summary_view_by_category">Por categoría</string>
 
     <plurals name="summary_entry_count">
         <item quantity="one">%1$d registro</item>

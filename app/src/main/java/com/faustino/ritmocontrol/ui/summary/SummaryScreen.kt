@@ -65,6 +65,10 @@ fun SummaryScreen(
                 canGoNext = uiState.canGoNext,
                 onEvent = onEvent
             )
+            SummaryViewModeChips(
+                viewMode = uiState.viewMode,
+                onEvent = onEvent
+            )
             when {
                 uiState.isLoading -> Box(
                     modifier = Modifier
@@ -99,14 +103,26 @@ fun SummaryScreen(
                             }
                         }
                     } else {
-                        items(
-                            items = uiState.activities,
-                            key = { it.activityId.toString() }
-                        ) { item ->
-                            SummaryActivityRow(
-                                item = item,
-                                weekTotalSeconds = uiState.totalSeconds
-                            )
+                        when (uiState.viewMode) {
+                            SummaryViewMode.BY_ACTIVITY -> items(
+                                items = uiState.activities,
+                                key = { it.activityId.toString() }
+                            ) { item ->
+                                SummaryActivityRow(
+                                    item = item,
+                                    weekTotalSeconds = uiState.totalSeconds
+                                )
+                            }
+
+                            SummaryViewMode.BY_CATEGORY -> items(
+                                items = uiState.categoryRows,
+                                key = { it.categoryId?.toString() ?: "no-category" }
+                            ) { item ->
+                                SummaryCategoryRow(
+                                    item = item,
+                                    weekTotalSeconds = uiState.totalSeconds
+                                )
+                            }
                         }
                     }
                 }
