@@ -43,6 +43,8 @@
     <string name="timer_active_label">En curso</string>
     <string name="timer_no_active_title">Sin sesión activa</string>
     <string name="timer_no_active_body">Elige una actividad para empezar a registrar tiempo.</string>
+    <string name="timer_loading">Cargando…</string>
+    <string name="timer_activities_section">Actividades</string>
 
     <string name="history_title">Historial</string>
     <string name="history_empty">No hay registros todavía.</string>
