@@ -21,17 +21,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.faustino.ritmocontrol.R
 
-const val DEFAULT_COLOR: Long = 0xFF6750A4L
+// Teal de marca: color por defecto de nuevas actividades y categorías.
+// Los colores ya guardados en la base de datos no se migran ni se tocan.
+const val DEFAULT_COLOR: Long = 0xFF0D9488L
 
 val ColorOptions: List<Long> = listOf(
-    DEFAULT_COLOR,
-    0xFFE53935L,
-    0xFFFB8C00L,
-    0xFFFDD835L,
-    0xFF43A047L,
-    0xFF00897BL,
-    0xFF1E88E5L,
-    0xFF8E24AAL
+    DEFAULT_COLOR, // Teal (marca)
+    0xFF22C55EL, // Verde
+    0xFF06B6D4L, // Cian
+    0xFF3B82F6L, // Azul
+    0xFF8B5CF6L, // Violeta
+    0xFFEC4899L, // Rosa
+    0xFFF97316L, // Naranja
+    0xFFEF4444L  // Rojo
 )
 
 @Composable
@@ -69,7 +71,7 @@ private fun ColorOption(
     }
     Box(
         modifier = Modifier
-            .size(36.dp)
+            .size(40.dp)
             .clip(CircleShape)
             .background(Color(color))
             .then(borderModifier)
