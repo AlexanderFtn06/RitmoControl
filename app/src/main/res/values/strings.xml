@@ -40,6 +40,9 @@
     <string name="timer_stop">Detener</string>
     <string name="timer_today_total">Hoy: %1$s</string>
     <string name="timer_empty">No hay actividades todavía. Crea una en Actividades.</string>
+    <string name="timer_active_label">En curso</string>
+    <string name="timer_no_active_title">Sin sesión activa</string>
+    <string name="timer_no_active_body">Elige una actividad para empezar a registrar tiempo.</string>
 
     <string name="history_title">Historial</string>
     <string name="history_empty">No hay registros todavía.</string>
