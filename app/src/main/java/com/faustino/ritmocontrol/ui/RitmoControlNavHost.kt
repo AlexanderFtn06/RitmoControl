@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -27,6 +26,7 @@ import androidx.navigation.compose.rememberNavController
 import com.faustino.ritmocontrol.R
 import com.faustino.ritmocontrol.ui.activities.ActivitiesRoute
 import com.faustino.ritmocontrol.ui.categories.CategoriesRoute
+import com.faustino.ritmocontrol.ui.common.BarChartIcon
 import com.faustino.ritmocontrol.ui.history.HistoryRoute
 import com.faustino.ritmocontrol.ui.summary.SummaryRoute
 import com.faustino.ritmocontrol.ui.timer.TimerRoute
@@ -59,7 +59,7 @@ private val topLevelDestinations = listOf(
     TopLevelDestination(
         route = RitmoControlRoutes.SUMMARY,
         labelRes = R.string.nav_summary,
-        icon = Icons.Filled.Info
+        icon = BarChartIcon
     ),
     TopLevelDestination(
         route = RitmoControlRoutes.ACTIVITIES,
