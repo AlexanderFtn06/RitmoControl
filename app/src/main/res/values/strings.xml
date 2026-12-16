@@ -48,6 +48,7 @@
 
     <string name="history_title">Historial</string>
     <string name="history_empty">No hay registros todavía.</string>
+    <string name="history_loading">Cargando…</string>
     <string name="history_day_total">Total: %1$s</string>
     <string name="history_add">Nuevo registro</string>
     <string name="history_edit">Editar</string>
