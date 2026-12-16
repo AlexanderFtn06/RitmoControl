@@ -1,12 +1,19 @@
 package com.faustino.ritmocontrol.ui.history
 
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
@@ -17,6 +24,7 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimeInput
@@ -33,14 +41,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.faustino.ritmocontrol.R
+import com.faustino.ritmocontrol.domain.TrackedActivity
+import com.faustino.ritmocontrol.ui.theme.RitmoControlTheme
+import com.faustino.ritmocontrol.ui.theme.Spacing
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,6 +69,8 @@ fun TimeEntryEditorDialog(
 
     AlertDialog(
         onDismissRequest = { onEvent(HistoryEvent.DismissEditor) },
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
             Text(
                 stringResource(
@@ -68,76 +83,30 @@ fun TimeEntryEditorDialog(
             )
         },
         text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                ExposedDropdownMenuBox(
-                    expanded = activityMenuExpanded,
-                    onExpandedChange = {
-                        activityMenuExpanded = !activityMenuExpanded
-                    }
-                ) {
-                    OutlinedTextField(
-                        value = state.selectedActivity?.name.orEmpty(),
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(stringResource(R.string.history_editor_activity)) },
-                        trailingIcon = {
-                            ExposedDropdownMenuDefaults.TrailingIcon(
-                                expanded = activityMenuExpanded
-                            )
-                        },
-                        modifier = Modifier
-                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                            .fillMaxWidth()
-                    )
-                    ExposedDropdownMenu(
-                        expanded = activityMenuExpanded,
-                        onDismissRequest = { activityMenuExpanded = false }
-                    ) {
-                        state.activities.forEach { activity ->
-                            DropdownMenuItem(
-                                text = { Text(activity.name) },
-                                onClick = {
-                                    onEvent(HistoryEvent.ActivitySelected(activity.id))
-                                    activityMenuExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
-
-                EditorDateTimeField(
-                    label = stringResource(R.string.history_editor_start),
-                    date = state.startDate,
-                    time = state.startTime,
-                    onDateClick = { showStartDatePicker = true },
-                    onTimeClick = { showStartTimePicker = true }
-                )
-
-                EditorDateTimeField(
-                    label = stringResource(R.string.history_editor_end),
-                    date = state.endDate,
-                    time = state.endTime,
-                    onDateClick = { showEndDatePicker = true },
-                    onTimeClick = { showEndTimePicker = true }
-                )
-
-                state.error?.let { error ->
-                    Text(
-                        text = stringResource(error.messageRes()),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
+            TimeEntryEditorForm(
+                state = state,
+                activityMenuExpanded = activityMenuExpanded,
+                onActivityMenuExpandedChange = { activityMenuExpanded = it },
+                onEvent = onEvent,
+                onStartDateClick = { showStartDatePicker = true },
+                onStartTimeClick = { showStartTimePicker = true },
+                onEndDateClick = { showEndDatePicker = true },
+                onEndTimeClick = { showEndTimePicker = true }
+            )
         },
         confirmButton = {
-            TextButton(
+            Button(
                 onClick = { onEvent(HistoryEvent.SaveClicked) },
                 enabled = !state.isSaving
             ) {
+                if (state.isSaving) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                    Spacer(modifier = Modifier.width(Spacing.sm))
+                }
                 Text(stringResource(R.string.action_save))
             }
         },
@@ -305,6 +274,82 @@ fun TimeEntryEditorDialog(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TimeEntryEditorForm(
+    state: HistoryEditorState,
+    activityMenuExpanded: Boolean,
+    onActivityMenuExpandedChange: (Boolean) -> Unit,
+    onEvent: (HistoryEvent) -> Unit,
+    onStartDateClick: () -> Unit,
+    onStartTimeClick: () -> Unit,
+    onEndDateClick: () -> Unit,
+    onEndTimeClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(Spacing.base)
+    ) {
+        ExposedDropdownMenuBox(
+            expanded = activityMenuExpanded,
+            onExpandedChange = {
+                onActivityMenuExpandedChange(!activityMenuExpanded)
+            }
+        ) {
+            OutlinedTextField(
+                value = state.selectedActivity?.name.orEmpty(),
+                onValueChange = {},
+                readOnly = true,
+                label = { Text(stringResource(R.string.history_editor_activity)) },
+                trailingIcon = {
+                    ExposedDropdownMenuDefaults.TrailingIcon(
+                        expanded = activityMenuExpanded
+                    )
+                },
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                    .fillMaxWidth()
+            )
+            ExposedDropdownMenu(
+                expanded = activityMenuExpanded,
+                onDismissRequest = { onActivityMenuExpandedChange(false) }
+            ) {
+                state.activities.forEach { activity ->
+                    DropdownMenuItem(
+                        text = { Text(activity.name) },
+                        onClick = {
+                            onEvent(HistoryEvent.ActivitySelected(activity.id))
+                            onActivityMenuExpandedChange(false)
+                        }
+                    )
+                }
+            }
+        }
+
+        EditorDateTimeField(
+            label = stringResource(R.string.history_editor_start),
+            date = state.startDate,
+            time = state.startTime,
+            onDateClick = onStartDateClick,
+            onTimeClick = onStartTimeClick
+        )
+
+        EditorDateTimeField(
+            label = stringResource(R.string.history_editor_end),
+            date = state.endDate,
+            time = state.endTime,
+            onDateClick = onEndDateClick,
+            onTimeClick = onEndTimeClick
+        )
+
+        state.error?.let { error ->
+            EditorErrorMessage(message = stringResource(error.messageRes()))
+        }
+    }
+}
+
 @Composable
 private fun EditorDateTimeField(
     label: String,
@@ -313,12 +358,13 @@ private fun EditorDateTimeField(
     onDateClick: () -> Unit,
     onTimeClick: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             OutlinedButton(
                 onClick = onDateClick,
                 modifier = Modifier.weight(1f)
@@ -332,6 +378,28 @@ private fun EditorDateTimeField(
                 Text(formatEditorTime(time))
             }
         }
+    }
+}
+
+@Composable
+private fun EditorErrorMessage(
+    message: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer
+    ) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(
+                horizontal = Spacing.sm,
+                vertical = Spacing.sm
+            )
+        )
     }
 }
 
@@ -357,4 +425,89 @@ private fun HistoryEditorError.messageRes(): Int = when (this) {
     HistoryEditorError.INVALID_RANGE -> R.string.history_editor_invalid_range
     HistoryEditorError.OVERLAP -> R.string.history_editor_overlap
     HistoryEditorError.ACTIVITY_REQUIRED -> R.string.history_editor_activity_required
+}
+
+private fun previewEditorState(
+    error: HistoryEditorError? = null
+): HistoryEditorState {
+    val strength = TrackedActivity(
+        id = UUID.fromString("00000000-0000-0000-0000-000000000001"),
+        name = "Entrenamiento de fuerza",
+        color = 0xFF0D9488L
+    )
+    val reading = TrackedActivity(
+        id = UUID.fromString("00000000-0000-0000-0000-000000000002"),
+        name = "Lectura",
+        color = 0xFF6366F1L
+    )
+    return HistoryEditorState(
+        activities = listOf(strength, reading),
+        selectedActivityId = strength.id,
+        startDate = LocalDate.of(2026, 1, 2),
+        startTime = LocalTime.of(8, 0),
+        endDate = LocalDate.of(2026, 1, 2),
+        endTime = LocalTime.of(9, 30),
+        error = error
+    )
+}
+
+@Preview(name = "Editor · claro", showBackground = true, widthDp = 360)
+@Composable
+private fun TimeEntryEditorFormLightPreview() {
+    RitmoControlTheme(darkTheme = false) {
+        Surface(
+            color = MaterialTheme.colorScheme.background,
+            modifier = Modifier.padding(Spacing.base)
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shape = MaterialTheme.shapes.extraLarge
+            ) {
+                TimeEntryEditorForm(
+                    state = previewEditorState(),
+                    activityMenuExpanded = false,
+                    onActivityMenuExpandedChange = {},
+                    onEvent = {},
+                    onStartDateClick = {},
+                    onStartTimeClick = {},
+                    onEndDateClick = {},
+                    onEndTimeClick = {},
+                    modifier = Modifier.padding(Spacing.lg)
+                )
+            }
+        }
+    }
+}
+
+@Preview(
+    name = "Editor · oscuro con error",
+    showBackground = true,
+    widthDp = 360,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Composable
+private fun TimeEntryEditorFormDarkPreview() {
+    RitmoControlTheme(darkTheme = true) {
+        Surface(
+            color = MaterialTheme.colorScheme.background,
+            modifier = Modifier.padding(Spacing.base)
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shape = MaterialTheme.shapes.extraLarge
+            ) {
+                TimeEntryEditorForm(
+                    state = previewEditorState(HistoryEditorError.OVERLAP),
+                    activityMenuExpanded = false,
+                    onActivityMenuExpandedChange = {},
+                    onEvent = {},
+                    onStartDateClick = {},
+                    onStartTimeClick = {},
+                    onEndDateClick = {},
+                    onEndTimeClick = {},
+                    modifier = Modifier.padding(Spacing.lg)
+                )
+            }
+        }
+    }
 }
