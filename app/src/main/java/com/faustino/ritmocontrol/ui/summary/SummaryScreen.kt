@@ -2,15 +2,11 @@ package com.faustino.ritmocontrol.ui.summary
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.faustino.ritmocontrol.R
-import com.faustino.ritmocontrol.ui.common.formatDuration
 import com.faustino.ritmocontrol.ui.theme.RitmoControlTheme
 import java.time.LocalDate
 import java.util.UUID
@@ -58,11 +53,12 @@ fun SummaryScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            SummaryWeekHeader(
+            SummaryHeroCard(
                 weekStart = uiState.weekStart,
                 weekEnd = uiState.weekEnd,
                 isCurrentWeek = uiState.isCurrentWeek,
                 canGoNext = uiState.canGoNext,
+                totalSeconds = uiState.totalSeconds,
                 onEvent = onEvent
             )
             SummaryViewModeChips(
@@ -84,9 +80,6 @@ fun SummaryScreen(
                         .fillMaxWidth()
                         .weight(1f)
                 ) {
-                    item(key = "total") {
-                        SummaryTotalCard(totalSeconds = uiState.totalSeconds)
-                    }
                     if (uiState.isEmpty) {
                         item(key = "empty") {
                             Box(
@@ -127,35 +120,6 @@ fun SummaryScreen(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun SummaryTotalCard(
-    totalSeconds: Long,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = MaterialTheme.colorScheme.onSurface
-        )
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = stringResource(R.string.summary_total_label),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = formatDuration(totalSeconds),
-                style = MaterialTheme.typography.headlineMedium
-            )
         }
     }
 }
