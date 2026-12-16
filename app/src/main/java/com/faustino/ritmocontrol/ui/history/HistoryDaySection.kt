@@ -50,7 +50,7 @@ fun HistoryDaySection(
             )
         }
         day.entries.forEach { entry ->
-            HistoryEntryRow(entry = entry, onEvent = onEvent)
+            HistoryEntryCard(entry = entry, onEvent = onEvent)
         }
         HorizontalDivider()
     }
