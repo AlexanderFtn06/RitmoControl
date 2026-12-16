@@ -26,6 +26,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.faustino.ritmocontrol.R
 import com.faustino.ritmocontrol.ui.theme.RitmoControlTheme
+import com.faustino.ritmocontrol.ui.theme.Spacing
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
@@ -94,8 +95,23 @@ fun HistoryScreen(
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                items(uiState.days, key = { it.date.toString() }) { day ->
-                    HistoryDaySection(day = day, onEvent = onEvent)
+                uiState.days.forEachIndexed { index, day ->
+                    item(key = "day-${day.date}") {
+                        HistoryDayHeader(
+                            day = day,
+                            modifier = if (index == 0) {
+                                Modifier
+                            } else {
+                                Modifier.padding(top = Spacing.base)
+                            }
+                        )
+                    }
+                    items(
+                        day.entries,
+                        key = { entry -> "entry-${day.date}-${entry.id}" }
+                    ) { entry ->
+                        HistoryEntryCard(entry = entry, onEvent = onEvent)
+                    }
                 }
             }
         }
