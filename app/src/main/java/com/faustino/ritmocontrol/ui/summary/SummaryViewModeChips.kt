@@ -5,7 +5,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
@@ -32,9 +31,7 @@ fun SummaryViewModeChips(
     modifier: Modifier = Modifier
 ) {
     FlowRow(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = Spacing.base, vertical = Spacing.xs),
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs)
     ) {

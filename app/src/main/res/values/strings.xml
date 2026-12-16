@@ -67,6 +67,7 @@
     <string name="history_editor_activity_required">Selecciona una actividad.</string>
 
     <string name="summary_title">Resumen</string>
+    <string name="summary_loading">Cargando…</string>
     <string name="summary_current_week">Esta semana</string>
     <string name="summary_previous_week">Semana anterior</string>
     <string name="summary_next_week">Semana siguiente</string>
