@@ -1,5 +1,6 @@
 package com.faustino.ritmocontrol.ui.common
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,15 +12,20 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.faustino.ritmocontrol.R
+import com.faustino.ritmocontrol.ui.theme.RitmoControlTheme
+import com.faustino.ritmocontrol.ui.theme.Spacing
 
 // Teal de marca: color por defecto de nuevas actividades y categorías.
 // Los colores ya guardados en la base de datos no se migran ni se tocan.
@@ -43,10 +49,13 @@ fun ColorPicker(
     modifier: Modifier = Modifier
 ) {
     LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.padding(vertical = 4.dp)
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        modifier = modifier.padding(vertical = Spacing.xxs)
     ) {
-        itemsIndexed(ColorOptions) { index, option ->
+        itemsIndexed(
+            items = ColorOptions,
+            key = { _, option -> option }
+        ) { index, option ->
             ColorOption(
                 color = option,
                 selected = option == selectedColor,
@@ -64,18 +73,62 @@ private fun ColorOption(
     description: String,
     onClick: () -> Unit
 ) {
-    val borderModifier = if (selected) {
-        Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-    } else {
-        Modifier
-    }
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(48.dp)
             .clip(CircleShape)
-            .background(Color(color))
-            .then(borderModifier)
             .clickable(onClick = onClick)
-            .semantics { contentDescription = description }
-    )
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(Color(color))
+                .then(
+                    if (selected) {
+                        Modifier.border(
+                            width = 3.dp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            shape = CircleShape
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
+        )
+    }
+}
+
+@Preview(name = "Selector de color · claro", showBackground = true)
+@Composable
+private fun ColorPickerLightPreview() {
+    RitmoControlTheme(darkTheme = false) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            ColorPicker(
+                selectedColor = DEFAULT_COLOR,
+                onColorSelected = {},
+                modifier = Modifier.padding(Spacing.base)
+            )
+        }
+    }
+}
+
+@Preview(
+    name = "Selector de color · oscuro",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Composable
+private fun ColorPickerDarkPreview() {
+    RitmoControlTheme(darkTheme = true) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            ColorPicker(
+                selectedColor = DEFAULT_COLOR,
+                onColorSelected = {},
+                modifier = Modifier.padding(Spacing.base)
+            )
+        }
+    }
 }

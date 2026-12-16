@@ -5,6 +5,8 @@
     <string name="activities_add">Nueva actividad</string>
     <string name="activities_show_archived">Mostrar archivadas</string>
     <string name="activities_empty">No hay actividades todavía</string>
+    <string name="activities_empty_active">No hay actividades activas.</string>
+    <string name="activities_loading">Cargando…</string>
     <string name="activities_archived_label">Archivada</string>
     <string name="activities_archive">Archivar</string>
     <string name="activities_unarchive">Desarchivar</string>
@@ -20,6 +22,8 @@
     <string name="categories_add">Nueva categoría</string>
     <string name="categories_show_archived">Mostrar archivadas</string>
     <string name="categories_empty">No hay categorías todavía</string>
+    <string name="categories_empty_active">No hay categorías activas.</string>
+    <string name="categories_loading">Cargando…</string>
     <string name="categories_archived_label">Archivada</string>
     <string name="categories_archive">Archivar</string>
     <string name="categories_unarchive">Desarchivar</string>
