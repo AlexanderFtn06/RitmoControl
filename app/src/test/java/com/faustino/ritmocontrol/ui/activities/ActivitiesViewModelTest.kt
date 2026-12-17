@@ -302,6 +302,22 @@ class ActivitiesViewModelTest {
         assertTrue(repository.created.isEmpty())
     }
 
+    @Test
+    fun `expone las categorias incluidas las archivadas`() = runTest {
+        val categoryRepository = FakeCategoryRepository()
+        categoryRepository.setCategories(listOf(activeCategory, archivedCategory))
+        val viewModel = createViewModel(
+            repository = FakeTrackedActivityRepository(),
+            categoryRepository = categoryRepository
+        )
+        advanceUntilIdle()
+
+        assertEquals(
+            setOf(activeCategory, archivedCategory),
+            viewModel.uiState.value.categories.toSet()
+        )
+    }
+
     private fun TestScope.createViewModel(
         repository: FakeTrackedActivityRepository,
         categoryRepository: FakeCategoryRepository = FakeCategoryRepository()

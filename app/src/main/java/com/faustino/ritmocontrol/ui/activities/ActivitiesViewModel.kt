@@ -35,23 +35,27 @@ class ActivitiesViewModel @Inject constructor(
             if (archived) repository.observeAll() else repository.observeActive()
         }
 
+    private val categories: Flow<List<Category>> = categoryRepository.observeAll()
+
     private val editorWithCategoryOptions: Flow<ActivityEditorState?> = combine(
         editor,
-        categoryRepository.observeAll()
-    ) { editorState, categories ->
-        editorState?.withCategoryOptions(categories)
+        categories
+    ) { editorState, categoryList ->
+        editorState?.withCategoryOptions(categoryList)
     }
 
     val uiState: StateFlow<ActivitiesUiState> = combine(
         activities,
         showArchived,
-        editorWithCategoryOptions
-    ) { list, archived, editorState ->
+        editorWithCategoryOptions,
+        categories
+    ) { list, archived, editorState, categoryList ->
         ActivitiesUiState(
             activities = list,
             isLoading = false,
             showArchived = archived,
-            editor = editorState
+            editor = editorState,
+            categories = categoryList
         )
     }.stateIn(
         scope = viewModelScope,

@@ -12,7 +12,8 @@ data class ActivitiesUiState(
     val activities: List<TrackedActivity> = emptyList(),
     val isLoading: Boolean = true,
     val showArchived: Boolean = false,
-    val editor: ActivityEditorState? = null
+    val editor: ActivityEditorState? = null,
+    val categories: List<Category> = emptyList()
 ) {
     val isEmpty: Boolean get() = !isLoading && activities.isEmpty()
 }

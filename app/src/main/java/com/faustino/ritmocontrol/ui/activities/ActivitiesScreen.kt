@@ -1,43 +1,43 @@
 package com.faustino.ritmocontrol.ui.activities
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.faustino.ritmocontrol.R
+import com.faustino.ritmocontrol.domain.Category
 import com.faustino.ritmocontrol.domain.TrackedActivity
+import com.faustino.ritmocontrol.ui.common.ListEmptyState
+import com.faustino.ritmocontrol.ui.common.ListLoadingState
+import com.faustino.ritmocontrol.ui.common.ShowArchivedSwitch
+import com.faustino.ritmocontrol.ui.common.rememberReducedMotionEnabled
 import com.faustino.ritmocontrol.ui.theme.RitmoControlTheme
+import com.faustino.ritmocontrol.ui.theme.Spacing
 import java.util.UUID
 
 @Composable
@@ -61,6 +61,11 @@ fun ActivitiesScreen(
     onManageCategories: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val reducedMotion = rememberReducedMotionEnabled()
+    val categoryNames = remember(uiState.categories) {
+        uiState.categories.associate { it.id to it.name }
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -75,143 +80,197 @@ fun ActivitiesScreen(
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = { onEvent(ActivitiesEvent.AddClicked) }
-            ) {
-                Text(stringResource(R.string.activities_add))
-            }
+                onClick = { onEvent(ActivitiesEvent.AddClicked) },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = null
+                    )
+                },
+                text = { Text(stringResource(R.string.activities_add)) }
+            )
         }
     ) { innerPadding ->
         Column(
             modifier = Modifier
-                .padding(innerPadding)
                 .fillMaxSize()
+                .padding(innerPadding)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.activities_show_archived),
-                    modifier = Modifier.weight(1f)
-                )
-                Switch(
-                    checked = uiState.showArchived,
-                    onCheckedChange = {
-                        onEvent(ActivitiesEvent.ShowArchivedChanged(it))
-                    }
-                )
-            }
+            ShowArchivedSwitch(
+                checked = uiState.showArchived,
+                onCheckedChange = {
+                    onEvent(ActivitiesEvent.ShowArchivedChanged(it))
+                },
+                label = stringResource(R.string.activities_show_archived)
+            )
             when {
-                uiState.isLoading -> Box(
+                uiState.isLoading -> ListLoadingState(
+                    message = stringResource(R.string.activities_loading),
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
-
-                uiState.isEmpty -> Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
                         .weight(1f)
-                        .padding(24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(R.string.activities_empty),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                        .fillMaxWidth()
+                        .padding(
+                            start = Spacing.base,
+                            end = Spacing.base,
+                            top = Spacing.xxs,
+                            bottom = 88.dp
+                        )
+                )
+
+                uiState.isEmpty -> ListEmptyState(
+                    icon = Icons.AutoMirrored.Filled.List,
+                    message = stringResource(
+                        if (uiState.showArchived) {
+                            R.string.activities_empty
+                        } else {
+                            R.string.activities_empty_active
+                        }
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(
+                            start = Spacing.base,
+                            end = Spacing.base,
+                            top = Spacing.xxs,
+                            bottom = 88.dp
+                        )
+                )
 
                 else -> LazyColumn(
                     modifier = Modifier
-                        .fillMaxWidth()
                         .weight(1f)
+                        .fillMaxWidth(),
+                    contentPadding = PaddingValues(
+                        start = Spacing.base,
+                        end = Spacing.base,
+                        top = Spacing.xxs,
+                        bottom = 88.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
-                    items(uiState.activities, key = { it.id.toString() }) { activity ->
-                        ActivityListItem(activity = activity, onEvent = onEvent)
+                    items(
+                        uiState.activities,
+                        key = { activity -> "activity-${activity.id}" }
+                    ) { activity ->
+                        val categoryName = activity.categoryId?.let {
+                            categoryNames[it]
+                        }
+                        val animation = if (reducedMotion) {
+                            Modifier
+                        } else {
+                            Modifier.animateItem()
+                        }
+                        ActivityCard(
+                            activity = activity,
+                            categoryName = categoryName,
+                            onEvent = onEvent,
+                            modifier = animation
+                        )
                     }
                 }
             }
         }
     }
+
     uiState.editor?.let { editor ->
         ActivityEditorDialog(state = editor, onEvent = onEvent)
     }
 }
 
+private fun previewCategories(): List<Category> = listOf(
+    Category(
+        id = UUID.fromString("00000000-0000-0000-0000-000000000101"),
+        name = "Deporte",
+        color = 0xFF0D9488L
+    ),
+    Category(
+        id = UUID.fromString("00000000-0000-0000-0000-000000000102"),
+        name = "Estudio",
+        color = 0xFF3B82F6L,
+        isArchived = true
+    )
+)
+
+private fun previewActivities(): List<TrackedActivity> = listOf(
+    TrackedActivity(
+        id = UUID.fromString("00000000-0000-0000-0000-000000000001"),
+        name = "Entrenamiento de fuerza",
+        color = 0xFF0D9488L,
+        categoryId = UUID.fromString("00000000-0000-0000-0000-000000000101")
+    ),
+    TrackedActivity(
+        id = UUID.fromString("00000000-0000-0000-0000-000000000002"),
+        name = "Lectura",
+        color = 0xFF3B82F6L,
+        isArchived = true,
+        categoryId = UUID.fromString("00000000-0000-0000-0000-000000000102")
+    ),
+    TrackedActivity(
+        id = UUID.fromString("00000000-0000-0000-0000-000000000003"),
+        name = "Meditación",
+        color = 0xFF8B5CF6L
+    )
+)
+
+@Preview(name = "Actividades · claro", showBackground = true, heightDp = 800)
 @Composable
-private fun ActivityListItem(
-    activity: TrackedActivity,
-    onEvent: (ActivitiesEvent) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onEvent(ActivitiesEvent.EditClicked(activity)) }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(16.dp)
-                .clip(CircleShape)
-                .background(Color(activity.color))
+private fun ActivitiesScreenLightPreview() {
+    RitmoControlTheme(darkTheme = false) {
+        ActivitiesScreen(
+            uiState = ActivitiesUiState(
+                activities = previewActivities(),
+                isLoading = false,
+                showArchived = true,
+                categories = previewCategories()
+            ),
+            onEvent = {}
         )
-        Spacer(modifier = Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = activity.name,
-                style = MaterialTheme.typography.bodyLarge
-            )
-            if (activity.isArchived) {
-                Text(
-                    text = stringResource(R.string.activities_archived_label),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        TextButton(
-            onClick = { onEvent(ActivitiesEvent.ToggleArchived(activity)) }
-        ) {
-            Text(
-                stringResource(
-                    if (activity.isArchived) {
-                        R.string.activities_unarchive
-                    } else {
-                        R.string.activities_archive
-                    }
-                )
-            )
-        }
     }
 }
 
-@Preview(showBackground = true)
+@Preview(
+    name = "Actividades · oscuro",
+    showBackground = true,
+    heightDp = 800,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
-private fun ActivitiesScreenPreview() {
-    RitmoControlTheme {
+private fun ActivitiesScreenDarkPreview() {
+    RitmoControlTheme(darkTheme = true) {
         ActivitiesScreen(
             uiState = ActivitiesUiState(
-                activities = listOf(
-                    TrackedActivity(
-                        id = UUID.randomUUID(),
-                        name = "Correr",
-                        color = 0xFF43A047L
-                    ),
-                    TrackedActivity(
-                        id = UUID.randomUUID(),
-                        name = "Leer",
-                        color = 0xFF1E88E5L,
-                        isArchived = true
-                    )
-                ),
-                isLoading = false
+                activities = previewActivities(),
+                isLoading = false,
+                showArchived = true,
+                categories = previewCategories()
+            ),
+            onEvent = {}
+        )
+    }
+}
+
+@Preview(name = "Actividades · cargando", showBackground = true, heightDp = 800)
+@Composable
+private fun ActivitiesScreenLoadingPreview() {
+    RitmoControlTheme(darkTheme = false) {
+        ActivitiesScreen(
+            uiState = ActivitiesUiState(isLoading = true),
+            onEvent = {}
+        )
+    }
+}
+
+@Preview(name = "Actividades · vacío", showBackground = true, heightDp = 800)
+@Composable
+private fun ActivitiesScreenEmptyPreview() {
+    RitmoControlTheme(darkTheme = false) {
+        ActivitiesScreen(
+            uiState = ActivitiesUiState(
+                isLoading = false,
+                showArchived = false
             ),
             onEvent = {}
         )
