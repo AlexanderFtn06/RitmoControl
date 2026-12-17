@@ -1,38 +1,29 @@
 package com.faustino.ritmocontrol.ui.categories
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import android.content.res.Configuration
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -40,7 +31,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.faustino.ritmocontrol.R
 import com.faustino.ritmocontrol.domain.Category
+import com.faustino.ritmocontrol.ui.common.ListEmptyState
+import com.faustino.ritmocontrol.ui.common.ListLoadingState
+import com.faustino.ritmocontrol.ui.common.ShowArchivedSwitch
+import com.faustino.ritmocontrol.ui.common.rememberReducedMotionEnabled
 import com.faustino.ritmocontrol.ui.theme.RitmoControlTheme
+import com.faustino.ritmocontrol.ui.theme.Spacing
 import java.util.UUID
 
 @Composable
@@ -60,6 +56,8 @@ fun CategoriesScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val reducedMotion = rememberReducedMotionEnabled()
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -77,143 +75,178 @@ fun CategoriesScreen(
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = { onEvent(CategoriesEvent.AddClicked) }
-            ) {
-                Text(stringResource(R.string.categories_add))
-            }
+                onClick = { onEvent(CategoriesEvent.AddClicked) },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = null
+                    )
+                },
+                text = { Text(stringResource(R.string.categories_add)) }
+            )
         }
     ) { innerPadding ->
         Column(
             modifier = Modifier
-                .padding(innerPadding)
                 .fillMaxSize()
+                .padding(innerPadding)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.categories_show_archived),
-                    modifier = Modifier.weight(1f)
-                )
-                Switch(
-                    checked = uiState.showArchived,
-                    onCheckedChange = {
-                        onEvent(CategoriesEvent.ShowArchivedChanged(it))
-                    }
-                )
-            }
+            ShowArchivedSwitch(
+                checked = uiState.showArchived,
+                onCheckedChange = {
+                    onEvent(CategoriesEvent.ShowArchivedChanged(it))
+                },
+                label = stringResource(R.string.categories_show_archived)
+            )
             when {
-                uiState.isLoading -> Box(
+                uiState.isLoading -> ListLoadingState(
+                    message = stringResource(R.string.categories_loading),
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
-
-                uiState.isEmpty -> Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
                         .weight(1f)
-                        .padding(24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(R.string.categories_empty),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                        .fillMaxWidth()
+                        .padding(
+                            start = Spacing.base,
+                            end = Spacing.base,
+                            top = Spacing.xxs,
+                            bottom = 88.dp
+                        )
+                )
+
+                uiState.isEmpty -> ListEmptyState(
+                    icon = Icons.AutoMirrored.Filled.List,
+                    message = stringResource(
+                        if (uiState.showArchived) {
+                            R.string.categories_empty
+                        } else {
+                            R.string.categories_empty_active
+                        }
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(
+                            start = Spacing.base,
+                            end = Spacing.base,
+                            top = Spacing.xxs,
+                            bottom = 88.dp
+                        )
+                )
 
                 else -> LazyColumn(
                     modifier = Modifier
-                        .fillMaxWidth()
                         .weight(1f)
+                        .fillMaxWidth(),
+                    contentPadding = PaddingValues(
+                        start = Spacing.base,
+                        end = Spacing.base,
+                        top = Spacing.xxs,
+                        bottom = 88.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
-                    items(uiState.categories, key = { it.id.toString() }) { category ->
-                        CategoryListItem(category = category, onEvent = onEvent)
+                    items(
+                        uiState.categories,
+                        key = { category -> "category-${category.id}" }
+                    ) { category ->
+                        val animation = if (reducedMotion) {
+                            Modifier
+                        } else {
+                            Modifier.animateItem()
+                        }
+                        CategoryCard(
+                            category = category,
+                            onEvent = onEvent,
+                            modifier = animation
+                        )
                     }
                 }
             }
         }
     }
+
     uiState.editor?.let { editor ->
         CategoryEditorDialog(state = editor, onEvent = onEvent)
     }
 }
 
+private fun previewCategories(): List<Category> = listOf(
+    Category(
+        id = UUID.fromString("00000000-0000-0000-0000-000000000101"),
+        name = "Deporte",
+        color = 0xFF0D9488L
+    ),
+    Category(
+        id = UUID.fromString("00000000-0000-0000-0000-000000000102"),
+        name = "Estudio",
+        color = 0xFF3B82F6L,
+        isArchived = true
+    ),
+    Category(
+        id = UUID.fromString("00000000-0000-0000-0000-000000000103"),
+        name = "Descanso",
+        color = 0xFF8B5CF6L
+    )
+)
+
+@Preview(name = "Categorías · claro", showBackground = true, heightDp = 800)
 @Composable
-private fun CategoryListItem(
-    category: Category,
-    onEvent: (CategoriesEvent) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onEvent(CategoriesEvent.EditClicked(category)) }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(16.dp)
-                .clip(CircleShape)
-                .background(Color(category.color))
+private fun CategoriesScreenLightPreview() {
+    RitmoControlTheme(darkTheme = false) {
+        CategoriesScreen(
+            uiState = CategoriesUiState(
+                categories = previewCategories(),
+                isLoading = false,
+                showArchived = true
+            ),
+            onEvent = {},
+            onBack = {}
         )
-        Spacer(modifier = Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = category.name,
-                style = MaterialTheme.typography.bodyLarge
-            )
-            if (category.isArchived) {
-                Text(
-                    text = stringResource(R.string.categories_archived_label),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        TextButton(
-            onClick = { onEvent(CategoriesEvent.ToggleArchived(category)) }
-        ) {
-            Text(
-                stringResource(
-                    if (category.isArchived) {
-                        R.string.categories_unarchive
-                    } else {
-                        R.string.categories_archive
-                    }
-                )
-            )
-        }
     }
 }
 
-@Preview(showBackground = true)
+@Preview(
+    name = "Categorías · oscuro",
+    showBackground = true,
+    heightDp = 800,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
-private fun CategoriesScreenPreview() {
-    RitmoControlTheme {
+private fun CategoriesScreenDarkPreview() {
+    RitmoControlTheme(darkTheme = true) {
         CategoriesScreen(
             uiState = CategoriesUiState(
-                categories = listOf(
-                    Category(
-                        id = UUID.randomUUID(),
-                        name = "Deporte",
-                        color = 0xFF43A047L
-                    ),
-                    Category(
-                        id = UUID.randomUUID(),
-                        name = "Estudio",
-                        color = 0xFF1E88E5L,
-                        isArchived = true
-                    )
-                ),
-                isLoading = false
+                categories = previewCategories(),
+                isLoading = false,
+                showArchived = true
+            ),
+            onEvent = {},
+            onBack = {}
+        )
+    }
+}
+
+@Preview(name = "Categorías · cargando", showBackground = true, heightDp = 800)
+@Composable
+private fun CategoriesScreenLoadingPreview() {
+    RitmoControlTheme(darkTheme = false) {
+        CategoriesScreen(
+            uiState = CategoriesUiState(isLoading = true),
+            onEvent = {},
+            onBack = {}
+        )
+    }
+}
+
+@Preview(name = "Categorías · vacío", showBackground = true, heightDp = 800)
+@Composable
+private fun CategoriesScreenEmptyPreview() {
+    RitmoControlTheme(darkTheme = false) {
+        CategoriesScreen(
+            uiState = CategoriesUiState(
+                isLoading = false,
+                showArchived = false
             ),
             onEvent = {},
             onBack = {}
